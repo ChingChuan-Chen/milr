@@ -1,10 +1,3 @@
-Status
-------
-
-     License       |  Linux/osx Build  |   Windows Build   |
-
--------------------|-------------------|-------------------| [![GitHub license](https://img.shields.io/badge/lincense-MIT-blue.svg)](http://badges.mit-license.org) | [![Build status](https://travis-ci.org/ChingChuan-Chen/milr.svg?branch=master)](https://travis-ci.org/ChingChuan-Chen/milr/branches) | [![Build status](https://ci.appveyor.com/api/projects/status/2yms6ao3mf69fdht/branch/master?svg=true)](https://ci.appveyor.com/project/ChingChuan-Chen/milr/branch/master) |
-
 milr
 ====
 
@@ -24,8 +17,8 @@ install.packages("milr")
 -   the latest development version from github with
 
 ``` r
-install.packages("devtools")
-devtools::install_github("PingYangChen/milr")
+install.packages("remotes")
+remotes::install_github("PingYangChen/milr")
 ```
 
 If you encounter a bug, please file a reproducible example on [github](https://github.com/PingYangChen/milr/issues).
