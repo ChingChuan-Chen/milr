@@ -44,7 +44,7 @@ predict.softmax <- function(object, newdata = NULL, bag_newdata = NULL, type = "
   if (type == "bag") {
     return(getSoftmaxBag(cbind(1, newdata), coef(object), bag_newdata, object$alpha))
   } else if (type == "instance") {
-    return(logit(cbind(1, newdata), coef(object)) %>>% `>`(0.5) %>>% as.numeric)
+    return(as.numeric(logit(cbind(1, newdata), coef(object)) > 0.5))
   }
 }
 
@@ -85,7 +85,9 @@ print.softmax <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
 #' predict(softmax_result, testData$X, testData$ID)                    # predicted bag labels
 #' predict(softmax_result, testData$X, testData$ID, type = "instance") # predicted instance labels
 #' # Fit softmax-MILR model S(3) (not run)
-#' # softmax_result <- softmax(trainData$Z, trainData$X, trainData$ID, alpha = 3)
+#' \dontrun{
+#' softmax_result <- softmax(trainData$Z, trainData$X, trainData$ID, alpha = 3)
+#' }
 #' @references
 #' \enumerate{
 #'	 \item S. Ray, and M. Craven. (2005) Supervised versus multiple instance learning: 
@@ -115,20 +117,25 @@ softmax <- function(y, x, bag, alpha = 0, ...) {
   # initial value for coefficients
   init_beta <- coef(glm(y ~ x))
   # find the bag response
-  y_bag <- tapply(y, bag, function(z) any(z > 0)) %>>% as.integer
+  y_bag <- as.integer(tapply(y, bag, function(z) any(z > 0)))
   bagTmp <- as.integer(as.factor(bag))
   # optimize coefficients
   beta <- optim(par = init_beta, fn = function(b){
     softmaxlogL(bagTmp, cbind(1, x), y_bag, b, alpha)
-  }, ...)$par %>>% `names<-`(c("intercept", colnames(x)))
+  }, ...)$par
+  names(beta) <- c("intercept", colnames(x))
   
   # get fitted bag response
   fit_y <- getSoftmaxBag(cbind(1, x), beta, bag, alpha)
   # get fitted instance response
-  fit_yij <- (beta %>>% (logit(cbind(1, x), .)) > 0.5) %>>% as.numeric(.)
-  out <- structure(list(alpha = alpha, coeffiecents = beta, 
-                        fitted = list(bag = fit_y, instance = fit_yij), 
-                        loglik = -softmaxlogL(bagTmp, cbind(1, x), y_bag, beta, alpha)), 
-                   class = "softmax")
+  fit_yij <- as.numeric(logit(cbind(1, x), beta))
+  out <- structure(
+    list(
+      alpha = alpha, coeffiecents = beta, 
+      fitted = list(bag = fit_y, instance = fit_yij), 
+      loglik = -softmaxlogL(bagTmp, cbind(1, x), y_bag, beta, alpha)
+    ), 
+    class = "softmax"
+  )
   return(out)
 }

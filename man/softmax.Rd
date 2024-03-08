@@ -38,7 +38,9 @@ fitted(softmax_result, type = "instance") # fitted instance labels
 predict(softmax_result, testData$X, testData$ID)                    # predicted bag labels
 predict(softmax_result, testData$X, testData$ID, type = "instance") # predicted instance labels
 # Fit softmax-MILR model S(3) (not run)
-# softmax_result <- softmax(trainData$Z, trainData$X, trainData$ID, alpha = 3)
+\dontrun{
+softmax_result <- softmax(trainData$Z, trainData$X, trainData$ID, alpha = 3)
+}
 }
 \references{
 \enumerate{

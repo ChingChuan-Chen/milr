@@ -20,8 +20,5 @@
 #' @docType package
 #' @name milr-package
 #' @useDynLib milr
-#' @importFrom Rcpp cppFunction sourceCpp
-#' @importFrom pipeR %>>%
-#' @importFrom utils globalVariables
-#' @importFrom RcppParallel RcppParallelLibs
-utils::globalVariables(c(".", "%>>%"))
+#' @importFrom Rcpp evalCpp
+NULL

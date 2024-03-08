@@ -44,10 +44,9 @@ predict.milr <- function(object, newdata = NULL, bag_newdata = NULL, type = "bag
     stop("bag_newdata cannot be NULL!")
   
   if (type == "bag") {
-    return(coef(object) %>>% getMilrProb(cbind(1, newdata), bag_newdata) %>>%
-             `>`(0.5) %>>% as.numeric)
+    return(as.integer(getMilrProb(coef(object), cbind(1, newdata), bag_newdata) > 0.5))
   } else if (type == "instance") {
-    return(logit(cbind(1, newdata), coef(object)) %>>% `>`(0.5) %>>% as.numeric)
+    return(as.numeric(logit(cbind(1, newdata), coef(object)) > 0.5))
   }
 }
 
@@ -90,13 +89,14 @@ summary.milr <- function(object, ...) {
 print.summary.milr <- function(x, digits = max(3L, getOption("digits") - 2L), ...) {
   message(sprintf("Log-Likelihood: %.3f.", x$loglik))
   if (x$lambda == 0) {
-    outMat <- cbind(x$beta, x$se, x$z, x$pvalue) %>>% 
-      `colnames<-`(c("Estimate", "Std.Err", "Z value", "Pr(>z)"))
+    outMat <- cbind(x$beta, x$se, x$z, x$pvalue)
+    colnames(outMat) <- c("Estimate", "Std.Err", "Z value", "Pr(>z)")
     message("Estimates:")
     printCoefmat(outMat, digits = digits)
   } else {
     message(sprintf("Chosen Penalty: %.3f.", x$lambda))
-    outMat <- cbind(x$beta) %>>% `colnames<-`("Estimate")
+    outMat <- cbind(x$beta)
+    colnames(outMat) <- "Estimate"
     message("Estimates:")
     printCoefmat(outMat, digits = digits)
   }
@@ -157,33 +157,39 @@ cvIndex_f <- function(n, fold) {
 #' predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
 #' 
 #' # use BIC to choose penalty (not run)
-#' #milr_result <- milr(trainData$Z, trainData$X, trainData$ID,
-#' #                    exp(seq(log(0.01), log(50), length = 30)))
-#' #coef(milr_result)      # coefficients
-#' #fitted(milr_result)                    # fitted bag labels
-#' #fitted(milr_result, type = "instance") # fitted instance labels
-#' #summary(milr_result)   # summary milr
-#' #predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
-#' #predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' \dontrun{
+#' milr_result <- milr(trainData$Z, trainData$X, trainData$ID,
+#'                     exp(seq(log(0.01), log(50), length = 30)))
+#' coef(milr_result)      # coefficients
+#' fitted(milr_result)                    # fitted bag labels
+#' fitted(milr_result, type = "instance") # fitted instance labels
+#' summary(milr_result)   # summary milr
+#' predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
+#' predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' }
 #' 
 #' # use auto-tuning (not run)
-#' #milr_result <- milr(trainData$Z, trainData$X, trainData$ID, lambda = -1, numLambda = 20)
-#' #coef(milr_result)      # coefficients
-#' #fitted(milr_result)                    # fitted bag labels
-#' #fitted(milr_result, type = "instance") # fitted instance labels
-#' #summary(milr_result)   # summary milr
-#' #predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
-#' #predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' \dontrun{
+#' milr_result <- milr(trainData$Z, trainData$X, trainData$ID, lambda = -1, numLambda = 20)
+#' coef(milr_result)      # coefficients
+#' fitted(milr_result)                    # fitted bag labels
+#' fitted(milr_result, type = "instance") # fitted instance labels
+#' summary(milr_result)   # summary milr
+#' predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
+#' predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' }
 #' 
 #' # use cv in auto-tuning (not run)
-#' #milr_result <- milr(trainData$Z, trainData$X, trainData$ID, 
-#' #                    lambda = -1, numLambda = 20, lambdaCriterion = "deviance")
-#' #coef(milr_result)      # coefficients
-#' #fitted(milr_result)                    # fitted bag labels
-#' #fitted(milr_result, type = "instance") # fitted instance labels
-#' #summary(milr_result)   # summary milr
-#' #predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
-#' #predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' \dontrun{
+#' milr_result <- milr(trainData$Z, trainData$X, trainData$ID, 
+#'                     lambda = -1, numLambda = 20, lambdaCriterion = "deviance")
+#' coef(milr_result)      # coefficients
+#' fitted(milr_result)                    # fitted bag labels
+#' fitted(milr_result, type = "instance") # fitted instance labels
+#' summary(milr_result)   # summary milr
+#' predict(milr_result, testData$X, testData$ID)                    # predicted bag labels
+#' predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
+#' }
 #' @importFrom numDeriv hessian
 #' @importFrom glmnet glmnet
 #' @name milr
@@ -192,16 +198,20 @@ cvIndex_f <- function(n, fold) {
 milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC", 
                  nfold = 10L, maxit = 500L) {
   # if x is vector, transform it to matrix
-  if (is.vector(x))
+  if (is.vector(x)) {
     x <- matrix(x, ncol = 1)
-  if (!is.matrix(x))
+  }
+  if (!is.matrix(x)) {
     x <- as.matrix(x)
+  }
   
   # if column names of x is missing, assign xi
-  if (is.null(colnames(x)))
+  if (is.null(colnames(x))) {
     colnames(x) <- paste0("x", 1L:ncol(x))
-  if (!all(y %in% c(0, 1)))
+  }
+  if (!all(y %in% c(0, 1))) {
     stop("y must be 0 and 1.")
+  }
   bag <- as.integer(factor(bag))
   
   # input check
@@ -216,7 +226,7 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   if (length(lambda) == 1 && lambda == -1) {
     message("The penalty term is selected automatically with ", numLambda, " candidates.")
     m <- table(bag)
-    zi <- tapply(y, bag, function(x) sum(x) > 0) %>>% as.numeric
+    zi <- as.numeric(tapply(y, bag, function(x) sum(x) > 0))
     lambdaMax <- sqrt(sum(m-1)) * sqrt(sum(m**(1-2*zi)))
     lambda <- exp(seq(log(lambdaMax/1000), log(lambdaMax), length = numLambda))
   } else if (length(lambda) == 1 && lambda == 0) {
@@ -227,7 +237,7 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   
   # initial value for coefficients
   #init_beta <- coef(glm(y~x))
-  init_beta <- glmnet(x, y, standardize = T, alpha = 0, lambda = lambda[1]) %>>% coef %>>% as.vector
+  init_beta <- as.vector(coef(glmnet(x, y, standardize = T, alpha = 0, lambda = lambda[1])))
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
   beta_history[ , 1] <- init_beta
   unique_bag <- unique(bag)
@@ -298,29 +308,32 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
 		locMin <- 1
   }
   # return beta with names
-  beta <- as.vector(beta) %>>% `names<-`(c("intercept", colnames(x)))
+  beta <- as.vector(beta)
+  names(beta) <- c("intercept", colnames(x))
   rownames(beta_history) <- c("intercept", colnames(x))
 	
   # fitted response
-	fit_yij <- (beta %>>% (logit(cbind(1, x), .)) > 0.5) %>>% as.numeric(.)
-  fit_y <- getMilrProb(beta, cbind(1, x), bag) %>>% `>`(0.5) %>>% as.numeric
+	fit_yij <- as.numeric(logit(cbind(1, x), beta) > 0.5)
+  fit_y <- as.numeric(getMilrProb(beta, cbind(1, x), bag) > 0.5)
   
   # calculate the hessian matrix when without using lasso
-  if (lambda_out == 0)
+  if (lambda_out == 0) {
     bateVar <- -diag(solve(hessian(function(b) getLogLikMilr(b, y, cbind(1, x), bag), beta)))
-  else
+  } else {
     bateVar <- NULL
-  out <- list(lambda = lambda, cv = cv, deviance = dev, BIC = BIC, 
-							beta = beta_history[, 2L:ncol(beta_history)],
-							best_index = locMin,
-							best_model = list(lambda_chosen = lambda_out, 
-																deviance = dev[locMin], 
-																BIC = BIC[locMin],
-																coeffiecents = beta, 
-																fitted = list(bag = fit_y, instance = fit_yij), 
-																loglik = getLogLikMilr(beta, y, cbind(1, x), bag),
-																var = bateVar)
-							)
+  }
+  out <- list(
+    lambda = lambda, cv = cv, deviance = dev, BIC = BIC, 
+    beta = beta_history[, 2L:ncol(beta_history)],
+    best_index = locMin,
+    best_model = list(lambda_chosen = lambda_out, 
+                      deviance = dev[locMin], 
+                      BIC = BIC[locMin],
+                      coeffiecents = beta, 
+                      fitted = list(bag = fit_y, instance = fit_yij), 
+                      loglik = getLogLikMilr(beta, y, cbind(1, x), bag),
+                      var = bateVar)
+    )
   class(out) <- "milr"
   return(out)
 }

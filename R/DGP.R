@@ -18,8 +18,9 @@ DGP <- function(n, m, beta) {
   stopifnot(all(is.numeric(beta)), all(is.finite(beta)))
   
   p <- length(beta)
-  if (length(m) < n)
+  if (length(m) < n) {
     m <- rep(m, length = n)
+  }
   
   # get IDs
   ID <- rep(1L:n, m)
@@ -28,17 +29,20 @@ DGP <- function(n, m, beta) {
   # generate output of each instances
   Y <- rbinom(sum(m), 1L, logit(X, beta))
   # find the bag response
-  Z <- tapply(Y, ID, function(x) {
+  Z <- unlist(tapply(Y, ID, function(x) {
     if (any(x == 1L))
       return(rep(1L, length(x)))
     return(rep(0L, length(x)))
-  }) %>>% unlist %>>% `names<-`(NULL)
-  
+  }))
+  names(Z) <- NULL
+
   # prevent only one class of Z
-  if (all(Z == 1L))
+  if (all(Z == 1L)) {
     Z[ID == sample(1L:n, 1)] <- 0
-  if (all(Z == 0L))
+  }
+  if (all(Z == 0L)) {
     Z[ID == sample(1L:n, 1)] <- 1
+  }
   
   return(list(Z = Z, X = X[ , 2:ncol(X)], ID = rep(1L:n, m)))
 }

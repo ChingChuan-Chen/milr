@@ -1,8 +1,8 @@
 Package: milr
 Type: Package
 Title: Multiple-Instance Logistic Regression with LASSO Penalty
-Version: 0.3.1
-Date: 2020-10-28
+Version: 0.3.2
+Date: 2024-03-08
 Description: The multiple instance data set consists of many independent
     subjects (called bags) and each subject is composed of several components
     (called instances). The outcomes of such data set are binary or categorical responses,
@@ -15,7 +15,7 @@ Description: The multiple instance data set consists of many independent
     regression. Moreover, the LASSO penalty is attached to the likelihood function
     for simultaneous parameter estimation and variable selection.
 Authors@R: c(person("Ping-Yang", "Chen", , "pychen.ping@gmail.com", c("aut", "cre")),
-             person("ChingChuan", "Chen", , "celestial0230@stat.sinica.edu.tw", "aut"), 
+             person("ChingChuan", "Chen", , "zw12356@gmail.com", "aut", comment = c(ORCID = '0009-0007-8273-3206')), 
              person("Chun-Hao", "Yang", , "chunhaoyang@ufl.edu", "aut"),
              person("Sheng-Mao", "Chang", , "smchang@mail.ncku.edu.tw", "aut"))
 Author: Ping-Yang Chen [aut, cre],
@@ -28,25 +28,21 @@ Maintainer: Ping-Yang Chen <pychen.ping@gmail.com>
 Depends:
     R (>= 3.2.3)
 Imports:
-    utils,
-    pipeR (>= 0.5),
     numDeriv,
     glmnet,
-    Rcpp (>= 0.12.0),
-    RcppParallel
+    Rcpp (>= 1.0.0)
 LinkingTo: Rcpp,
-    RcppArmadillo,
-    RcppParallel
+    RcppArmadillo
 Suggests:
     testthat,
     knitr,
-    Hmisc,
     rmarkdown,
+    pipeR,
     data.table,
-    ggplot2,
-    plyr
+    ggplot2
+Encoding: UTF-8
 LazyData: yes
 SystemRequirements: GNU make
 License: MIT + file LICENSE
-RoxygenNote: 7.1.1
+RoxygenNote: 7.2.3
 VignetteBuilder: knitr
