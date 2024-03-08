@@ -30,8 +30,9 @@ DGP <- function(n, m, beta) {
   Y <- rbinom(sum(m), 1L, logit(X, beta))
   # find the bag response
   Z <- unlist(tapply(Y, ID, function(x) {
-    if (any(x == 1L))
+    if (any(x == 1L)) {
       return(rep(1L, length(x)))
+    }
     return(rep(0L, length(x)))
   }))
   names(Z) <- NULL

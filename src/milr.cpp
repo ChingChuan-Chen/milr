@@ -46,7 +46,8 @@ arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag,
     // To avoid coefficients diverging in order to achieve fitted probabilities of 0
     // or 1, when a probability is within 10^(-5) of 1, we set it to 1. 0 is treated
     // similarly.
-    p_vec.elem(arma::find(p_vec < 1e-5)).zeros();
+    p_vec.elem(arma::find(p_vec <= 1e-5)).zeros();
+    p_vec.elem(arma::find(p_vec >= 1 - 1e-5)).ones();
     q_vec = EM_Y(bagField, p_vec);
     S = X.t() * (Z % q_vec - p_vec);
     for (arma::uword k = 0; k < p; ++k) {
