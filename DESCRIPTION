@@ -26,18 +26,18 @@ URL: https://github.com/PingYangChen/milr
 BugReports: https://github.com/PingYangChen/milr/issues
 Maintainer: Ping-Yang Chen <pychen.ping@gmail.com>
 Depends:
-    R (>= 3.2.3)
+    R (>= 4.1.0)
 Imports:
     numDeriv,
     glmnet,
     Rcpp (>= 1.0.0)
-LinkingTo: Rcpp,
+LinkingTo: 
+    Rcpp,
     RcppArmadillo
 Suggests:
     testthat,
     knitr,
     rmarkdown,
-    pipeR,
     data.table,
     ggplot2
 Encoding: UTF-8

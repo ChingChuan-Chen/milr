@@ -380,7 +380,6 @@ four covariates are important.
 
 ```{r DGP1}
 library(milr)
-library(pipeR)
 set.seed(99)
 # set the size of dataset
 numOfBag <- 30
@@ -451,7 +450,7 @@ colnames(trainData_Lp$X) <- paste0("X", 1:ncol(trainData_Lp$X))
 lambdaSet <- exp(seq(log(0.01), log(20), length = 20))
 milrFit_VS <- with(trainData_Lp, milr(Z, X, ID, lambda = lambdaSet))
 # grep the active factors and their corresponding coefficients
-coef(milrFit_VS) %>>% `[`(abs(.) > 0)
+coef(milrFit_VS)[abs(coef(milrFit_VS)) > 0]
 ```
 
 Second, we try the auto-tuning feature implemented in `milr` by
@@ -465,14 +464,15 @@ the chosen model is a constant model.
 
 ```{r AUTOVS,message=FALSE}
 # variable selection using auto-tuning
-milrFit_auto_VS <- milr(trainData_Lp$Z, trainData_Lp$X, trainData_Lp$ID,
-                        lambda = -1, numLambda = 5) 
+milrFit_auto_VS <- milr(
+  trainData_Lp$Z, trainData_Lp$X, trainData_Lp$ID, lambda = -1, numLambda = 5
+) 
 # the auto-selected lambda values
 milrFit_auto_VS$lambda 
 # the values of BIC under each lambda value
 milrFit_auto_VS$BIC
 # grep the active factors and their corresponding coefficients
-coef(milrFit_auto_VS) %>>% `[`(abs(.) > 0)
+coef(milrFit_auto_VS)[abs(coef(milrFit_auto_VS)) > 0]
 ```
 
 Instead of using BIC, a better way to choose the proper \(\lambda\) is
@@ -492,7 +492,7 @@ milrFit_auto_CV <- milr(trainData_Lp$Z, trainData_Lp$X, trainData_Lp$ID,
 # the values of predictive deviance under each lambda value
 milrFit_auto_CV$cv 
 # grep the active factors and their corresponding coefficients
-coef(milrFit_auto_CV) %>>% `[`(abs(.) > 0)
+coef(milrFit_auto_CV)[abs(coef(milrFit_auto_CV)) > 0]
 ```
 
 According to another simulation study which is not shown in this paper,
@@ -540,16 +540,18 @@ filePath <- file.path(getwd(), dataName)
 #   untar(filePath, files = "musk1norm.svm")
 # Read and Preprocess MUSK1
 library(data.table)
-MUSK1 <- fread("musk1norm.svm", header = FALSE) %>>%
-  `[`(j = lapply(.SD, function(x) gsub("\\d+:(.*)", "\\1", x))) %>>%
-  `[`(j = c("bag", "label") := tstrsplit(V1, ":")) %>>%
-  `[`(j = V1 := NULL) %>>% `[`(j = lapply(.SD, as.numeric)) %>>%
-  `[`(j = `:=`(bag = bag + 1, label = (label + 1)/2)) %>>%
-  setnames(paste0("V", 2:(ncol(.)-1)), paste0("V", 1:(ncol(.)-2))) %>>%
-  `[`(j = paste0("V", 1:(ncol(.)-2)) := lapply(.SD, scale), 
-       .SDcols = paste0("V", 1:(ncol(.)-2)))
-X <- paste0("V", 1:(ncol(MUSK1) - 2), collapse = "+") %>>% 
-  (paste("~", .)) %>>% as.formula %>>% model.matrix(MUSK1) %>>% `[`( , -1L)
+MUSK1 <- fread("musk1norm.svm", header = FALSE)
+MUSK1[ , (names(MUSK1)) := lapply(.SD, function(x) gsub("\\d+:(.*)", "\\1", x))]
+MUSK1[ , `:=`(
+  bag = as.integer(gsub("(\\d+):([0-9\\-]+)", "\\1", V1)) + 1,
+  label = (as.integer(gsub("(\\d+):([0-9\\-]+)", "\\2", V1)) + 1) / 2
+)]
+MUSK1[ , V1 := NULL]
+setnames(MUSK1, paste0("V", 2:(ncol(MUSK1)-1)), paste0("V", 1:(ncol(MUSK1)-2)))
+MUSK1[ , paste0("V", 1:(ncol(MUSK1)-2)) := lapply(.SD, function(v) scale(as.numeric(v))), 
+       .SDcols = paste0("V", 1:(ncol(MUSK1)-2))]
+model_formula <- as.formula(paste("~ -1 + ", paste0("V", 1:(ncol(MUSK1) - 2), collapse = "+")))
+X <- model.matrix(model_formula, MUSK1)
 Y <- as.numeric(with(MUSK1, tapply(label, bag, function(x) sum(x) > 0)))
 ```
 
@@ -586,8 +588,8 @@ minimizing the predictive deviance with 3-fold cross validation among
 milrSV <- milr(MUSK1$label, X, MUSK1$bag, lambda = -1, numLambda = 20, 
                nfold = 3, lambdaCriterion = "deviance", maxit = 5000)
 # show the detected active covariates
-sv_ind <- names(which(coef(milrSV)[-1L] != 0)) %>>% 
-  (~ print(.)) %>>% match(colnames(X))
+(milrSV_names <- names(which(coef(milrSV)[-1L] != 0)))
+sv_ind <- match(milrSV_names, colnames(X))
 # use a very small lambda so that milr do the estimation 
 # without evaluating the Hessian matrix
 milrREFit <- milr(MUSK1$label, X[ , sv_ind], MUSK1$bag, 
@@ -604,11 +606,11 @@ prediction accuracy by the confusion matrices.
 
 ```{r MUSK1PRED2,message=FALSE}
 set.seed(99)
-predY <- matrix(0, length(Y), 4L) %>>%
-  `colnames<-`(c("s0","s3","milr","milr_sv"))
+predY <- matrix(0, length(Y), 4L)
+colnames(predY) <- c("s0","s3","milr","milr_sv")
 folds <- 3
-foldBag <- rep(1:folds, floor(length(Y) / folds) + 1, 
-               length = length(Y)) %>>% sample(length(.))
+foldBag <- sample(rep(1:folds, floor(length(Y) / folds) + 1, 
+               length = length(Y)), length(Y))
 foldIns <- rep(foldBag, table(MUSK1$bag))
 for (i in 1:folds) {
   # prepare training and testing sets
