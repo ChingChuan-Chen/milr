@@ -3,8 +3,9 @@
 arma::vec EM_Y(const arma::field<arma::uvec>& bagField, const arma::vec& p_instance) {
   // p_bag is P(label of bag_i is 1) = 1-prod(1-p_ij)
   arma::vec p_bag = arma::ones<arma::vec>(p_instance.n_elem);
-  for (arma::uword i =0; i < bagField.n_elem; ++i)
+  for (arma::uword i =0; i < bagField.n_elem; ++i) {
     p_bag.elem(bagField(i)).fill(1 - prod(1.0 - p_instance.elem(bagField(i))));
+  }
   
   arma::vec q = p_instance;
   q.elem(arma::find(p_instance == 0.0)).zeros();
@@ -28,8 +29,9 @@ arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag,
   arma::uvec bag2 = arma::conv_to<arma::uvec>::from(bag);
   arma::uvec uniBag = arma::sort(arma::unique(bag2));
   arma::field<arma::uvec> bagField(uniBag.n_elem);
-  for (arma::uword i = 0; i < uniBag.n_elem; ++i)
+  for (arma::uword i = 0; i < uniBag.n_elem; ++i) {
     bagField(i) = arma::find(bag2 == uniBag(i));
+  }
   
   // use the upper bound 0.25 to approximate W = p(1-p)
   double iter = 1.0, eps = 1.0, W = 0.25;
