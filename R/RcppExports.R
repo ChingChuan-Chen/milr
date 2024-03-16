@@ -33,6 +33,10 @@ getSoftmaxBag <- function(X, beta, bag, alpha) {
     .Call('_milr_getSoftmaxBag', PACKAGE = 'milr', X, beta, bag, alpha)
 }
 
+logisticNetFit <- function(X, y, coefInit, lambda, alpha = 1.0, rho = 1.0, maxit = 500L, absTol = 1e-3, relTol = 1e-4) {
+    .Call('_milr_logisticNetFit', PACKAGE = 'milr', X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol)
+}
+
 milr_cpp <- function(Z, X, bag, init_beta, lambda, alpha, maxit) {
     .Call('_milr_milr_cpp', PACKAGE = 'milr', Z, X, bag, init_beta, lambda, alpha, maxit)
 }

@@ -64,6 +64,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// logisticNetFit
+Rcpp::List logisticNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
+RcppExport SEXP _milr_logisticNetFit(SEXP XSEXP, SEXP ySEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type coefInit(coefInitSEXP);
+    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< double >::type rho(rhoSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
+    Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
+    rcpp_result_gen = Rcpp::wrap(logisticNetFit(X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // milr_cpp
 arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag, const arma::vec& init_beta, const double& lambda, const double& alpha, const double& maxit);
 RcppExport SEXP _milr_milr_cpp(SEXP ZSEXP, SEXP XSEXP, SEXP bagSEXP, SEXP init_betaSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP maxitSEXP) {
@@ -102,6 +121,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_milr_getLogLikMilr", (DL_FUNC) &_milr_getLogLikMilr, 4},
     {"_milr_getMilrProb", (DL_FUNC) &_milr_getMilrProb, 3},
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
+    {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 9},
     {"_milr_milr_cpp", (DL_FUNC) &_milr_milr_cpp, 7},
     {"_milr_softmaxlogL", (DL_FUNC) &_milr_softmaxlogL, 5},
     {NULL, NULL, 0}

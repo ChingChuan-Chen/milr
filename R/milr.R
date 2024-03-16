@@ -237,7 +237,7 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   
   # initial value for coefficients
   #init_beta <- coef(glm(y~x))
-  init_beta <- as.vector(coef(glmnet(x, y, standardize = T, alpha = 0, lambda = lambda[1])))
+  init_beta <- as.vector(coef(glmnet(x, y, standardize = TRUE, alpha = 1, lambda = lambda[1], family = "binomial")))
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
   beta_history[ , 1] <- init_beta
   unique_bag <- unique(bag)
