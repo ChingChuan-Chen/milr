@@ -100,6 +100,26 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// milrNetFit
+Rcpp::List milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
+RcppExport SEXP _milr_milrNetFit(SEXP XSEXP, SEXP ySEXP, SEXP bagSEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type coefInit(coefInitSEXP);
+    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< double >::type rho(rhoSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
+    Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
+    rcpp_result_gen = Rcpp::wrap(milrNetFit(X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // softmaxlogL
 double softmaxlogL(const arma::vec& bag, const arma::mat& X, const arma::vec& Z, const arma::vec& beta, const double& alpha);
 RcppExport SEXP _milr_softmaxlogL(SEXP bagSEXP, SEXP XSEXP, SEXP ZSEXP, SEXP betaSEXP, SEXP alphaSEXP) {
@@ -123,6 +143,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
     {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 9},
     {"_milr_milr_cpp", (DL_FUNC) &_milr_milr_cpp, 7},
+    {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 10},
     {"_milr_softmaxlogL", (DL_FUNC) &_milr_softmaxlogL, 5},
     {NULL, NULL, 0}
 };

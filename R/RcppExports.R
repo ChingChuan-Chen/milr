@@ -41,6 +41,10 @@ milr_cpp <- function(Z, X, bag, init_beta, lambda, alpha, maxit) {
     .Call('_milr_milr_cpp', PACKAGE = 'milr', Z, X, bag, init_beta, lambda, alpha, maxit)
 }
 
+milrNetFit <- function(X, y, bag, coefInit, lambda, alpha = 1.0, rho = 1.0, maxit = 500L, absTol = 1e-5, relTol = 1e-6) {
+    .Call('_milr_milrNetFit', PACKAGE = 'milr', X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol)
+}
+
 softmaxlogL <- function(bag, X, Z, beta, alpha) {
     .Call('_milr_softmaxlogL', PACKAGE = 'milr', bag, X, Z, beta, alpha)
 }

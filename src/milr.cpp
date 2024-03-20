@@ -6,7 +6,7 @@ arma::vec EM_Y(const arma::field<arma::uvec>& bagField, const arma::vec& p_insta
   for (arma::uword i =0; i < bagField.n_elem; ++i) {
     p_bag.elem(bagField(i)).fill(1 - prod(1.0 - p_instance.elem(bagField(i))));
   }
-  
+
   arma::vec q = p_instance;
   q.elem(arma::find(p_instance == 0.0)).zeros();
   arma::uvec loc_nonzero_q = find(q > 0.0);
@@ -16,9 +16,11 @@ arma::vec EM_Y(const arma::field<arma::uvec>& bagField, const arma::vec& p_insta
 }
 
 //[[Rcpp::export]]
-arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag,
-                   const arma::vec& init_beta, const double& lambda, 
-                   const double& alpha,  const double& maxit) {
+arma::vec milr_cpp(
+  const arma::vec& Z, const arma::mat& X, const arma::vec& bag, 
+  const arma::vec& init_beta, const double& lambda,
+  const double& alpha,  const double& maxit
+) {
   chk_mat(Z, "Z");
   chk_mat(X, "X");
   chk_mat(bag, "bag");
@@ -55,16 +57,19 @@ arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag,
       if (k == 0) {
         new_beta[k] = tmp / XWX;
       } else {
-        if(std::abs(tmp) <= lambda * alpha)
+        if (std::abs(tmp) <= lambda * alpha) {
           new_beta[k] = 0.0;
-        if(tmp > lambda * alpha)
+        }
+        if (tmp > lambda * alpha) {
           new_beta[k] = (tmp - lambda) / (XWX + lambda * (1.0 - alpha));
-        if(tmp < -lambda * alpha)
+        }
+        if (tmp < -lambda * alpha) {
           new_beta[k] = (tmp + lambda) / (XWX + lambda * (1.0 - alpha));
+        }
       }
     }
     // if the relative difference is less than tol, stop iterating
-    eps = arma::norm(new_beta - beta, 2) / arma::norm(beta, 2);
+    eps = arma::norm(new_beta - beta, 2.0) / arma::norm(beta, 2.0);
     beta = new_beta;
     ++iter;
   }
