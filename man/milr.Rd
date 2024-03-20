@@ -12,7 +12,8 @@ milr(
   numLambda = 20L,
   lambdaCriterion = "BIC",
   nfold = 10L,
-  maxit = 500L
+  maxit = 500L,
+  method = "MLE-EM"
 )
 }
 \arguments{
@@ -38,6 +39,8 @@ It can be specified with \code{lambdaCriterion = "BIC"} or \code{lambdaCriterion
 \code{lambdaCriterion = "deviance"}.}
 
 \item{maxit}{an integer, the maximum iteration for the EM algorithm. The default is 500.}
+
+\item{method}{A string to specify the estimation method. One is `MLE-EM`, another one is `ADMM-EM`.}
 }
 \value{
 An object with S3 class "milr".

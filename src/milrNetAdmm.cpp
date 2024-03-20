@@ -82,7 +82,7 @@ void getConditionalProb(
 }
 
 // [[Rcpp::export]]
-Rcpp::List milrNetFit(
+arma::vec milrNetFit(
     const arma::mat& X,
     const arma::vec& y,
     const arma::vec& bag,
@@ -156,9 +156,5 @@ Rcpp::List milrNetFit(
     z = zNew;
   }
 
-  return Rcpp::List::create(
-    Rcpp::Named("coef") = coef,
-    Rcpp::Named("niter") = iter,
-    Rcpp::Named("converged") = converged
-  );
+  return coef;
 }

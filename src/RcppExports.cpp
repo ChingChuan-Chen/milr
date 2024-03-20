@@ -101,7 +101,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // milrNetFit
-Rcpp::List milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
+arma::vec milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
 RcppExport SEXP _milr_milrNetFit(SEXP XSEXP, SEXP ySEXP, SEXP bagSEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
