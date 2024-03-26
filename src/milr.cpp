@@ -41,7 +41,7 @@ arma::vec milr_cpp(
   // X is normalized prior to data analysis
   // so XWX = W * sum(x^2) = W * (n-1)
   double XWX = W * ((double) n - 1.0);
-  arma::vec beta = init_beta, new_beta(p), p_vec(n), q_vec(n), S(p);
+  arma::vec beta = init_beta, new_beta(p+1), p_vec(n), q_vec(n), S(p);
   
   while (eps > 1e-5 && iter < maxit) {
     p_vec = logit(X, beta);
@@ -52,20 +52,17 @@ arma::vec milr_cpp(
     p_vec.elem(arma::find(p_vec >= 1 - 1e-5)).ones();
     q_vec = EM_Y(bagField, p_vec);
     S = X.t() * (Z % q_vec - p_vec);
-    for (arma::uword k = 0; k < p; ++k) {
-      double tmp = S[k] + XWX * beta[k];
-      if (k == 0) {
-        new_beta[k] = tmp / XWX;
-      } else {
-        if (std::abs(tmp) <= lambda * alpha) {
-          new_beta[k] = 0.0;
-        }
-        if (tmp > lambda * alpha) {
-          new_beta[k] = (tmp - lambda) / (XWX + lambda * (1.0 - alpha));
-        }
-        if (tmp < -lambda * alpha) {
-          new_beta[k] = (tmp + lambda) / (XWX + lambda * (1.0 - alpha));
-        }
+    new_beta[0] = (arma::sum(Z % q_vec - p_vec) + XWX * beta[0]) / XWX;
+    for (arma::uword k = 1; k < p+1; ++k) {
+      double tmp = S[k-1] + XWX * beta[k];
+      if (std::abs(tmp) <= lambda * alpha) {
+        new_beta[k] = 0.0;
+      }
+      if (tmp > lambda * alpha) {
+        new_beta[k] = (tmp - lambda) / (XWX + lambda * (1.0 - alpha));
+      }
+      if (tmp < -lambda * alpha) {
+        new_beta[k] = (tmp + lambda) / (XWX + lambda * (1.0 - alpha));
       }
     }
     // if the relative difference is less than tol, stop iterating

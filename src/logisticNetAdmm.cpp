@@ -1,7 +1,5 @@
 #include "common.h"
-
-const double MTHRESH = -30.0;
-const double THRESH = 30.0;
+#include "LogisticModel.h"
 
 void updateCoef(
     const arma::vec& coef,
@@ -21,7 +19,7 @@ void updateCoef(
   arma::vec zOld(z), eta(n), phat(n), w(n), sqrt_w(n);
   arma::mat xw(n, p), hess = arma::zeros(p+1, p+1);
   arma::vec temp(p+1), grad(p+1), sum_XW(p);
-  
+
   while (true) {
     // initialize values to update
     eta = zOld(0) + X * zOld.subvec(1, p);

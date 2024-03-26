@@ -1,8 +1,5 @@
 #include "common.h"
 
-const double MTHRESH = -30.0;
-const double THRESH = 30.0;
-
 void updateCoef2(
     const arma::vec& coef,
     const arma::vec& z,

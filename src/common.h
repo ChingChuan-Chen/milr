@@ -3,6 +3,9 @@
 
 #include <RcppArmadillo.h>
 
+const double MTHRESH = -30.0;
+const double THRESH = 30.0;
+
 void chk_mat(const arma::mat& x, const std::string& varName);
 arma::vec logit(const arma::mat& X, const arma::vec& beta);
 

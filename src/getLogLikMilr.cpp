@@ -7,7 +7,7 @@ double getLogLikMilr(const arma::vec& beta, const arma::vec& y,
   chk_mat(y, "y");
   chk_mat(X, "X");
   chk_mat(bag, "bag");
-  
+
   arma::uvec bag2 = arma::conv_to<arma::uvec>::from(bag);
   arma::uvec uniBag = arma::sort(arma::unique(bag2)), idx;
   

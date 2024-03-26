@@ -25,15 +25,15 @@ DGP <- function(n, m, beta) {
   # get IDs
   ID <- rep(1L:n, m)
   # generate X
-  X <- cbind(1, scale(matrix(rnorm(sum(m) * (p - 1L)), sum(m), p - 1L)))
+  X <- scale(matrix(rnorm(sum(m) * (p - 1L)), sum(m), p - 1L))
   # generate output of each instances
   Y <- rbinom(sum(m), 1L, logit(X, beta))
   # find the bag response
-  Z <- unlist(tapply(Y, ID, function(x) {
-    if (any(x == 1L)) {
-      return(rep(1L, length(x)))
+  Z <- unlist(tapply(Y, ID, function(yy) {
+    if (any(yy == 1L)) {
+      return(rep(1L, length(yy)))
     }
-    return(rep(0L, length(x)))
+    return(rep(0L, length(yy)))
   }))
   names(Z) <- NULL
 
@@ -45,5 +45,5 @@ DGP <- function(n, m, beta) {
     Z[ID == sample(1L:n, 1)] <- 1
   }
   
-  return(list(Z = Z, X = X[ , 2:ncol(X)], ID = rep(1L:n, m)))
+  return(list(Z = Z, X = X, ID = rep(1L:n, m)))
 }

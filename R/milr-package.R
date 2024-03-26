@@ -19,6 +19,10 @@
 #'
 #' @docType package
 #' @name milr-package
-#' @useDynLib milr
-#' @importFrom Rcpp evalCpp
+#' @useDynLib milr, .registration = TRUE
+#' @import methods
 NULL
+
+#' @importFrom Rcpp loadModule
+loadModule(module = "LogisticModel", TRUE)
+loadModule(module = "MilrModel", TRUE)

@@ -19,5 +19,6 @@ void chk_mat(const arma::mat& x, const std::string& varName) {
 arma::vec logit(const arma::mat& X, const arma::vec& beta) {
   chk_mat(X, "X");
   chk_mat(beta, "beta");
-  return arma::pow(1.0 + arma::exp(-X * beta), -1.0);
+  arma::vec eta = arma::clamp(beta(0) + X * beta.subvec(1, X.n_cols), MTHRESH, THRESH);
+  return arma::pow(1.0 + arma::exp(-eta), -1.0);
 }

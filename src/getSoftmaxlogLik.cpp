@@ -1,8 +1,10 @@
 #include "common.h"
 
 // [[Rcpp::export]]
-double softmaxlogL(const arma::vec& bag, const arma::mat& X, const arma::vec& Z, 
-                   const arma::vec& beta, const double& alpha){
+double getSoftmaxlogLik(
+    const arma::vec& bag, const arma::mat& X, const arma::vec& Z, 
+    const arma::vec& beta, const double& alpha
+){
   arma::vec p_vec = logit(X, beta);
   p_vec.elem(find(p_vec < 1e-7)).fill(1e-7);
   p_vec.elem(find(p_vec > 1-1e-7)).fill(1-1e-7);

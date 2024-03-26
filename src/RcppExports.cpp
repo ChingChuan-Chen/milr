@@ -64,6 +64,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// getSoftmaxlogLik
+double getSoftmaxlogLik(const arma::vec& bag, const arma::mat& X, const arma::vec& Z, const arma::vec& beta, const double& alpha);
+RcppExport SEXP _milr_getSoftmaxlogLik(SEXP bagSEXP, SEXP XSEXP, SEXP ZSEXP, SEXP betaSEXP, SEXP alphaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< const double& >::type alpha(alphaSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSoftmaxlogLik(bag, X, Z, beta, alpha));
+    return rcpp_result_gen;
+END_RCPP
+}
 // logisticNetFit
 Rcpp::List logisticNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
 RcppExport SEXP _milr_logisticNetFit(SEXP XSEXP, SEXP ySEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
@@ -120,31 +135,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// softmaxlogL
-double softmaxlogL(const arma::vec& bag, const arma::mat& X, const arma::vec& Z, const arma::vec& beta, const double& alpha);
-RcppExport SEXP _milr_softmaxlogL(SEXP bagSEXP, SEXP XSEXP, SEXP ZSEXP, SEXP betaSEXP, SEXP alphaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type Z(ZSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type beta(betaSEXP);
-    Rcpp::traits::input_parameter< const double& >::type alpha(alphaSEXP);
-    rcpp_result_gen = Rcpp::wrap(softmaxlogL(bag, X, Z, beta, alpha));
-    return rcpp_result_gen;
-END_RCPP
-}
+
+RcppExport SEXP _rcpp_module_boot_LogisticModel();
+RcppExport SEXP _rcpp_module_boot_MilrModel();
 
 static const R_CallMethodDef CallEntries[] = {
     {"_milr_logit", (DL_FUNC) &_milr_logit, 2},
     {"_milr_getLogLikMilr", (DL_FUNC) &_milr_getLogLikMilr, 4},
     {"_milr_getMilrProb", (DL_FUNC) &_milr_getMilrProb, 3},
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
+    {"_milr_getSoftmaxlogLik", (DL_FUNC) &_milr_getSoftmaxlogLik, 5},
     {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 9},
     {"_milr_milr_cpp", (DL_FUNC) &_milr_milr_cpp, 7},
     {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 10},
-    {"_milr_softmaxlogL", (DL_FUNC) &_milr_softmaxlogL, 5},
+    {"_rcpp_module_boot_LogisticModel", (DL_FUNC) &_rcpp_module_boot_LogisticModel, 0},
+    {"_rcpp_module_boot_MilrModel", (DL_FUNC) &_rcpp_module_boot_MilrModel, 0},
     {NULL, NULL, 0}
 };
 

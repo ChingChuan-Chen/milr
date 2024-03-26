@@ -44,9 +44,9 @@ predict.milr <- function(object, newdata = NULL, bag_newdata = NULL, type = "bag
     stop("bag_newdata cannot be NULL!")
   
   if (type == "bag") {
-    return(as.integer(getMilrProb(coef(object), cbind(1, newdata), bag_newdata) > 0.5))
+    return(as.integer(getMilrProb(coef(object), newdata, bag_newdata) > 0.5))
   } else if (type == "instance") {
-    return(as.numeric(logit(cbind(1, newdata), coef(object)) > 0.5))
+    return(as.numeric(logit(newdata, coef(object)) > 0.5))
   }
 }
 
@@ -192,7 +192,6 @@ cvIndex_f <- function(n, fold) {
 #' predict(milr_result, testData$X, testData$ID, type = "instance") # predicted instance labels
 #' }
 #' @importFrom numDeriv hessian
-#' @importFrom glmnet glmnet
 #' @name milr
 #' @rdname milr
 #' @export
@@ -256,10 +255,10 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
         if (method == "ADMM-EM") {
           beta_history[, i + 1] <- milrNetFit(x, y, bag, beta_history[, i], lambda[i], alpha, rho=1, maxit)
         } else {
-          beta_history[, i + 1] <- milr_cpp(y, cbind(1, x), bag, beta_history[, i], lambda[i], alpha, maxit)
+          beta_history[, i + 1] <- milr_cpp(y, x, bag, beta_history[, i], lambda[i], alpha, maxit)
         }
         
-        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, cbind(1, x), bag)
+        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, x, bag)
         BIC[i] <- dev[i] + sum(beta_history[, i + 1] != 0) * log(n_bag)
       }
       locMin <- which.min(BIC)
@@ -293,18 +292,18 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
           if (method == "ADMM-EM") {
             cv_betas[[j]][ , i + 1] <- milrNetFit(x[trainSetIndex, ], y[trainSetIndex], bag[trainSetIndex], cv_betas[[j]][ , i], lambda[i], alpha, rho=1, maxit)
           } else {
-            cv_betas[[j]][ , i + 1] <- milr_cpp(y[trainSetIndex], cbind(1, x[trainSetIndex, ]), bag[trainSetIndex], cv_betas[[j]][ , i], lambda[i], alpha, maxit)
+            cv_betas[[j]][ , i + 1] <- milr_cpp(y[trainSetIndex], x[trainSetIndex, ], bag[trainSetIndex], cv_betas[[j]][ , i], lambda[i], alpha, maxit)
           }
           dev_cv[i, j] <- -2 * getLogLikMilr(cv_betas[[j]][ , i + 1], y[cvIndex_sample[[j]]], 
-                                             cbind(1, x[cvIndex_sample[[j]], ]), bag[cvIndex_sample[[j]]])
+                                             x[cvIndex_sample[[j]], ], bag[cvIndex_sample[[j]]])
         }
         # calculate the beta under lambda
         if (method == "ADMM-EM") {
           beta_history[, i + 1] <- milrNetFit(x, y, bag, beta_history[, i], lambda[i], alpha, rho=1, maxit)
         } else {
-          beta_history[, i + 1] <- milr_cpp(y, cbind(1, x), bag, beta_history[, i], lambda[i], alpha, maxit)
+          beta_history[, i + 1] <- milr_cpp(y, x, bag, beta_history[, i], lambda[i], alpha, maxit)
         }
-        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, cbind(1, x), bag)
+        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, x, bag)
         BIC[i] <- dev[i] + sum(beta_history[, i + 1] != 0) * log(n_bag)
       }
 			cv <- rowMeans(dev_cv)
@@ -317,10 +316,10 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
     if (method == "ADMM-EM") {
       beta_history[, 2] <- milrNetFit(x, y, bag, init_beta, lambda, alpha, rho=1, maxit)
     } else {
-      beta_history[, 2] <- milr_cpp(y, cbind(1, x), bag, init_beta, lambda, alpha, maxit)
+      beta_history[, 2] <- milr_cpp(y, x, bag, init_beta, lambda, alpha, maxit)
     }
 		beta <- beta_history[,2]
-    dev <- -2 * getLogLikMilr(beta, y, cbind(1, x), bag)
+    dev <- -2 * getLogLikMilr(beta, y, x, bag)
     BIC <- dev + sum(beta != 0) * log(n_bag)
     lambda_out <- lambda
 		locMin <- 1
@@ -331,12 +330,12 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   rownames(beta_history) <- c("intercept", colnames(x))
 	
   # fitted response
-	fit_yij <- as.numeric(logit(cbind(1, x), beta) > 0.5)
-  fit_y <- as.numeric(getMilrProb(beta, cbind(1, x), bag) > 0.5)
+	fit_yij <- as.numeric(logit(x, beta) > 0.5)
+  fit_y <- as.numeric(getMilrProb(beta, x, bag) > 0.5)
   
   # calculate the hessian matrix when without using lasso
   if (lambda_out == 0) {
-    bateVar <- -diag(solve(hessian(function(b) getLogLikMilr(b, y, cbind(1, x), bag), beta)))
+    bateVar <- -diag(solve(hessian(function(b) getLogLikMilr(b, y, x, bag), beta)))
   } else {
     bateVar <- NULL
   }
@@ -350,7 +349,7 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
                       BIC = BIC[locMin],
                       coeffiecents = beta, 
                       fitted = list(bag = fit_y, instance = fit_yij), 
-                      loglik = getLogLikMilr(beta, y, cbind(1, x), bag),
+                      loglik = getLogLikMilr(beta, y, x, bag),
                       var = bateVar)
     )
   class(out) <- "milr"

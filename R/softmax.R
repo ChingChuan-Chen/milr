@@ -42,9 +42,9 @@ predict.softmax <- function(object, newdata = NULL, bag_newdata = NULL, type = "
     stop("bag_newdata cannot be NULL!")
   
   if (type == "bag") {
-    return(getSoftmaxBag(cbind(1, newdata), coef(object), bag_newdata, object$alpha))
+    return(getSoftmaxBag(newdata, coef(object), bag_newdata, object$alpha))
   } else if (type == "instance") {
-    return(as.numeric(logit(cbind(1, newdata), coef(object)) > 0.5))
+    return(as.numeric(logit(newdata, coef(object)) > 0.5))
   }
 }
 
@@ -121,19 +121,19 @@ softmax <- function(y, x, bag, alpha = 0, ...) {
   bagTmp <- as.integer(as.factor(bag))
   # optimize coefficients
   beta <- optim(par = init_beta, fn = function(b){
-    softmaxlogL(bagTmp, cbind(1, x), y_bag, b, alpha)
+    getSoftmaxlogLik(bagTmp, x, y_bag, b, alpha)
   }, ...)$par
   names(beta) <- c("intercept", colnames(x))
   
   # get fitted bag response
-  fit_y <- getSoftmaxBag(cbind(1, x), beta, bag, alpha)
+  fit_y <- getSoftmaxBag(x, beta, bag, alpha)
   # get fitted instance response
-  fit_yij <- as.numeric(logit(cbind(1, x), beta))
+  fit_yij <- as.numeric(logit(x, beta))
   out <- structure(
     list(
       alpha = alpha, coeffiecents = beta, 
       fitted = list(bag = fit_y, instance = fit_yij), 
-      loglik = -softmaxlogL(bagTmp, cbind(1, x), y_bag, beta, alpha)
+      loglik = -getSoftmaxlogLik(bagTmp, x, y_bag, beta, alpha)
     ), 
     class = "softmax"
   )

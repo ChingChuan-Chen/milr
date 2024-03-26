@@ -28,8 +28,8 @@ Maintainer: Ping-Yang Chen <pychen.ping@gmail.com>
 Depends:
     R (>= 4.1.0)
 Imports:
+    methods,
     numDeriv,
-    glmnet,
     Rcpp (>= 1.0.0)
 LinkingTo: 
     Rcpp,
