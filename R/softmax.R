@@ -98,21 +98,28 @@ print.softmax <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
 #' }
 #' @export
 #' @importFrom stats glm coef optim
-softmax <- function(y, x, bag, alpha = 0, ...) {
+softmax <- function(y, x, bag, alpha = 0.0, ...) {
   # if x is vector, transform it to matrix
-  if (is.vector(x))
+  if (is.vector(x)) {
     x <- matrix(x, ncol = 1)
-  if (!is.matrix(x))
+  }
+  if (!is.matrix(x)) {
     x <- as.matrix(x)
+  }
   # if column names of x is missing, assign xi
-  if (is.null(colnames(x)))
+  if (is.null(colnames(x))) {
     colnames(x) <- paste0("x", 1L:ncol(x))
-  if (!all(y %in% c(0, 1)))
+  }
+  if (!all(y %in% c(0, 1))) {
     stop('y must be 0 and 1.')
+  }
+  
   # input check
-  stopifnot(length(unique(y)) == 2L, length(y) == nrow(x),
-            all(is.finite(y)), is.numeric(y), all(is.finite(x)), is.numeric(x),  
-            alpha >= 0, is.finite(alpha), is.numeric(alpha))
+  stopifnot(
+    length(unique(y)) == 2L, length(y) == nrow(x),
+    all(is.finite(y)), is.numeric(y), all(is.finite(x)), is.numeric(x),  
+    alpha >= 0, is.finite(alpha), is.numeric(alpha)
+  )
   
   # initial value for coefficients
   init_beta <- coef(glm(y ~ x))

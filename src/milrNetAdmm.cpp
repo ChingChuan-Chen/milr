@@ -21,7 +21,7 @@ void updateCoef2(
   double sum_y = arma::sum(y);
   
   while (true) {
-    iter++;
+    ++iter;
 
     // initialize values to update
     eta = zOld(0) + X * zOld.subvec(1, p);
@@ -116,7 +116,7 @@ arma::vec milrNetFit(
 
   bool converged = false;
   while (((iter < maxit) && !converged) || (iter <= minit)) {
-    iter++;
+    ++iter;
     
     // get condProb updated
     phat = 1.0 / (1.0 + arma::exp(-arma::clamp(z(0) + X * z.subvec(1, p), MTHRESH, THRESH)));

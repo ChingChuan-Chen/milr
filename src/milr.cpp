@@ -59,10 +59,10 @@ arma::vec milr_cpp(
         new_beta[k] = 0.0;
       }
       if (tmp > lambda * alpha) {
-        new_beta[k] = (tmp - lambda) / (XWX + lambda * (1.0 - alpha));
+        new_beta[k] = (tmp - lambda * alpha) / (XWX + lambda * (1.0 - alpha));
       }
       if (tmp < -lambda * alpha) {
-        new_beta[k] = (tmp + lambda) / (XWX + lambda * (1.0 - alpha));
+        new_beta[k] = (tmp + lambda * alpha) / (XWX + lambda * (1.0 - alpha));
       }
     }
     // if the relative difference is less than tol, stop iterating

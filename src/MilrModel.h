@@ -28,7 +28,7 @@ public:
 
   virtual void updateResponse(const arma::vec&, arma::vec&, double*) override;
 
-  void updateAdmmCoef(arma::vec&, const arma::vec&, const arma::vec&, double);
+  arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double);
 
   void admmFit(const arma::vec&, double, double);
   
@@ -46,7 +46,7 @@ public:
   
   arma::vec getPredictBagProb(const arma::mat&, const arma::vec&);
   
-  double getLogLik();
+  double getLogLik(const arma::vec&);
 };
 
 #endif

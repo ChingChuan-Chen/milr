@@ -27,7 +27,7 @@ public:
 
   virtual void updateResponse(const arma::vec&, arma::vec&, double*);
 
-  void updateAdmmCoef(arma::vec&, const arma::vec&, const arma::vec&, double);
+  arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double);
 
   void admmFit(const arma::vec&, double, double);
   

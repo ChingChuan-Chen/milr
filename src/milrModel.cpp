@@ -22,6 +22,7 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
   LogisticModel::checkInit();
   chk_mat(coefInit, "coefInit");
 
+  numIter = 0;
   double eps = 1.0, W = 0.25;
   coef = coefInit;
 
@@ -31,7 +32,7 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
   arma::vec coefNew(coefInit.n_elem), S(p);
 
   while ((eps > absTol) && (numIter < maxIter)) {
-    numIter++;
+    ++numIter;
 
     getCondInstanceProb(coef);
     coefNew[0] = (arma::sum(y % condProb - probInstance) + XWX * coef[0]) / XWX;
@@ -77,13 +78,13 @@ void MilrModel::updateResponse(const arma::vec& coefInput, arma::vec& xTresponse
   *sumResponse = arma::sum(response);
 }
 
-void MilrModel::updateAdmmCoef(
-    arma::vec& zNew,
+arma::vec MilrModel::updateAdmmCoef(
+    const arma::vec& zNew,
     const arma::vec& tau,
     const arma::vec& xTresponse,
     double sumResponse
 ) {
-  LogisticModel::updateAdmmCoef(zNew, tau, xTresponse, sumResponse);
+  return LogisticModel::updateAdmmCoef(zNew, tau, xTresponse, sumResponse);
 }
 
 void MilrModel::admmFit(
@@ -103,11 +104,13 @@ void MilrModel::checkFitted() {
 }
 
 arma::vec MilrModel::getFittedProb() {
-  return LogisticModel::getFittedProb();
+  this->checkFitted();
+  return logit(X, this->coef);
 }
 
 arma::vec MilrModel::getPredictProb(const arma::mat& newData) {
-  return LogisticModel::getPredictProb(newData);
+  this->checkFitted();
+  return logit(newData, this->coef);
 }
 
 arma::vec MilrModel::getCoef() {
@@ -115,33 +118,35 @@ arma::vec MilrModel::getCoef() {
 }
 
 arma::vec MilrModel::getFittedBagProb() {
-  arma::vec instanceProb = LogisticModel::getFittedProb();
+  this->checkFitted();
+  arma::vec instanceProb = logit(X, this->coef);
   arma::vec bagProb = arma::ones<arma::vec>(uniBag.n_elem);
   for (arma::uword i = 0; i < uniBag.n_elem; ++i) {
-    bagProb(i) = 1 - arma::prod(1.0 - instanceProb(bagField(i)));
+    bagProb(i) = 1.0 - arma::prod(1.0 - instanceProb(bagField(i)));
   }
   return bagProb;
 }
 
 arma::vec MilrModel::getPredictBagProb(const arma::mat& newData, const arma::vec& newDataBag) {
-  arma::vec predictInstanceProb = LogisticModel::getPredictProb(newData);
-  arma::uvec bag2 = arma::conv_to<arma::uvec>::from(bag - 1);
+  this->checkFitted();
+  arma::vec predictInstanceProb = logit(newData, this->coef);
+  arma::uvec bag2 = arma::conv_to<arma::uvec>::from(newDataBag);
   arma::uvec uniBag2 = arma::sort(arma::unique(bag2)), idx;
   arma::vec predictBagProb(uniBag2.n_elem);
   for (arma::uword i = 0; i < uniBag2.n_elem; ++i) {
     arma::uvec idx = arma::find(bag2 == uniBag2(i));
-    predictBagProb(i) = 1 - arma::prod(predictInstanceProb(idx));
+    predictBagProb(i) = 1.0 - arma::prod(1.0 - predictInstanceProb(idx));
   }
   return predictBagProb;
 }
 
-double MilrModel::getLogLik() {
-  arma::vec bagProb = MilrModel::getFittedBagProb();
+double MilrModel::getLogLik(const arma::vec& coef_) {
+  arma::vec instanceProb = logit(X, coef_);
   double logLik = 0.0, prob = 0.0;
   arma::uword firstIdx = 0;
   for (arma::uword i = 0; i < uniBag.n_elem; ++i) {
     firstIdx = bagField(i)(0);
-    prob = std::min(1.0 - 1e-16, std::max(1e-16, bagProb(i)));
+    prob = std::min(1.0 - 1e-16, std::max(1e-16, 1.0 - arma::prod(1.0 - instanceProb(bagField(i)))));
     if (y(firstIdx) == 0) {
       logLik += std::log(1.0 - prob);
     } else {

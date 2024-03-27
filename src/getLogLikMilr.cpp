@@ -10,7 +10,7 @@ double getLogLikMilr(const arma::vec& beta, const arma::vec& y,
 
   arma::uvec bag2 = arma::conv_to<arma::uvec>::from(bag);
   arma::uvec uniBag = arma::sort(arma::unique(bag2)), idx;
-  
+
   double logLikMilr = 0;
   for (arma::uword i = 0; i < uniBag.n_elem; ++i) {
     arma::uvec idx = arma::find(bag2 == uniBag(i));

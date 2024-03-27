@@ -124,14 +124,17 @@ cvIndex_f <- function(n, fold) {
 #'  be chosen based on the optimality criterion, \code{lambdaCriterion}.  
 #'  Finally, if \code{lambda = -1}, then the optimal lambda value would be chosen automatically.
 #'  The default is 0. 
+#' @param alpha the Elastic-Net regularization proportion for L1 and L2. \code{lambda*alpha} is L1, \code{lambda*alpha} is L2.
 #' @param numLambda An integer, the maximum length of LASSO-penalty. in atuo-tunning mode 
 #'  (\code{lambda = -1}). The default is 20.
 #' @param lambdaCriterion a string, the used optimality criterion for tuning the \code{lambda} value.
 #'  It can be specified with \code{lambdaCriterion = "BIC"} or \code{lambdaCriterion = "deviance"}.
 #' @param nfold an integer, the number of fold for cross-validation to choose the optimal \code{lambda} when
 #'  \code{lambdaCriterion = "deviance"}.
-#' @param maxit an integer, the maximum iteration for the EM algorithm. The default is 500.
+#' @param maxIter an integer, the maximum iteration for the EM algorithm. The default is 1000.
 #' @param method A string to specify the estimation method. One is `MLE-EM`, another one is `ADMM-EM`.
+#' @param rho The learning rate for ADMM algorithm.
+#' @param absTol,relTol The tolerence for `MLE-EM` and `ADMM-EM`.
 #' @return An object with S3 class "milr".
 #' \itemize{
 #' \item{lambda}{a vector of candidate lambda values.}
@@ -195,8 +198,11 @@ cvIndex_f <- function(n, fold) {
 #' @name milr
 #' @rdname milr
 #' @export
-milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC", 
-                 nfold = 10L, maxit = 500L, method = "MLE-EM") {
+milr <- function(
+    y, x, bag, lambda = 0.0, alpha = 1.0, 
+    numLambda = 20L, method = "MLE-EM", lambdaCriterion = "BIC", nfold = 10L, 
+    maxIter = 1000L, absTol = 1e-5, relTol = 1e-6, rho = 1.0
+) {
   # if x is vector, transform it to matrix
   if (is.vector(x)) {
     x <- matrix(x, ncol = 1)
@@ -204,7 +210,7 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   if (!is.matrix(x)) {
     x <- as.matrix(x)
   }
-  
+
   # if column names of x is missing, assign xi
   if (is.null(colnames(x))) {
     colnames(x) <- paste0("x", 1L:ncol(x))
@@ -215,13 +221,14 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   bag <- as.integer(factor(bag))
   
   # input check
-  alpha <- 1
-  stopifnot(length(unique(y)) == 2, length(y) == nrow(x),
-            all(is.finite(y)), is.numeric(y), all(is.finite(x)), is.numeric(x), 
-            length(lambda) >= 1, all(is.finite(lambda)), is.numeric(lambda), 
-            is.finite(alpha), is.numeric(alpha), is.finite(maxit), is.numeric(maxit), 
-            abs(maxit - floor(maxit)) < 1e-4, nfold < nrow(x),
-            lambdaCriterion %in% c("deviance", "BIC"))
+  stopifnot(
+    length(unique(y)) == 2, length(y) == nrow(x),
+    all(is.finite(y)), is.numeric(y), all(is.finite(x)), is.numeric(x),
+    length(lambda) >= 1, all(is.finite(lambda)), is.numeric(lambda),
+    is.finite(alpha), is.numeric(alpha), is.finite(maxIter), is.numeric(maxIter),
+    abs(maxIter - floor(maxIter)) < 1e-4, nfold < nrow(x),
+    lambdaCriterion %in% c("deviance", "BIC")
+  )
   
   if (length(lambda) == 1 && lambda == -1) {
     message("The penalty term is selected automatically with ", numLambda, " candidates.")
@@ -234,13 +241,15 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   } else {
     message("Use the user-defined lambda vector.")
   }
-  
+
   # initial value for coefficients
   #init_beta <- coef(glm(y~x))
   #init_beta <- as.vector(coef(glmnet(x, y, standardize = TRUE, alpha = 1, lambda = lambda[1], family = "binomial")))
-  init_beta <- logisticNetFit(x, y, rep(0, ncol(x)+1), lambda[1])$coef
+  #init_beta <- logisticNetFit(x, y, rep(0, ncol(x)+1), lambda[1])$coef
+  cppModel <- new(MilrModel, rho, 3, maxIter, absTol, relTol)
+  cppModel$InitModel(x, y, bag)
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
-  beta_history[ , 1] <- init_beta
+  beta_history[ , 1] <- rep(0, ncol(x)+1)
   unique_bag <- unique(bag)
   n_bag <- length(unique_bag)
 	cv <- NULL
@@ -252,13 +261,18 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
       dev <- vector("numeric", length(lambda))
       BIC <- vector("numeric", length(lambda))
       for (i in seq_along(lambda)) {
+        print(sprintf("%ith lambda:", i))
         if (method == "ADMM-EM") {
-          beta_history[, i + 1] <- milrNetFit(x, y, bag, beta_history[, i], lambda[i], alpha, rho=1, maxit)
+          st <- proc.time()
+          cppModel$AdmmFit(beta_history[ , i], lambda[i], alpha)
+          print(proc.time() - st)
         } else {
-          beta_history[, i + 1] <- milr_cpp(y, x, bag, beta_history[, i], lambda[i], alpha, maxit)
+          st <- proc.time()
+          cppModel$MleFit(beta_history[ , i], lambda[i], alpha)
+          print(proc.time() - st)
         }
-        
-        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, x, bag)
+        beta_history[, i + 1] <- cppModel$GetCoef()
+        dev[i] <- -2.0 * cppModel$GetLogLik(beta_history[, i + 1])
         BIC[i] <- dev[i] + sum(beta_history[, i + 1] != 0) * log(n_bag)
       }
       locMin <- which.min(BIC)
@@ -283,43 +297,60 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
       dev_cv <- matrix(NA, length(lambda), nfold)
       dev <- vector("numeric", length(lambda))
       BIC <- vector("numeric", length(lambda))
+      cvCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol), simplify = FALSE)
+      for (j in 1:nfold) {
+        trainSetIndex <- do.call(c, cvIndex_sample[setdiff(1:nfold, j)])
+        cvCppModels[[j]]$InitModel(x[trainSetIndex, ], y[trainSetIndex], bag[trainSetIndex])
+      }
+      cvTestCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol), simplify = FALSE)
+      for (j in 1:nfold) {
+        cvTestCppModels[[j]]$InitModel(x[cvIndex_sample[[j]], ], y[cvIndex_sample[[j]]], bag[cvIndex_sample[[j]]])
+      }
       cv_betas <- replicate(nfold, beta_history, simplify = FALSE)
       for (i in seq_along(lambda)) {
         # CV to calculate the deviances
         for (j in 1:nfold) {
-          trainSetIndex <- do.call(c, cvIndex_sample[setdiff(1:nfold, j)])
-          
           if (method == "ADMM-EM") {
-            cv_betas[[j]][ , i + 1] <- milrNetFit(x[trainSetIndex, ], y[trainSetIndex], bag[trainSetIndex], cv_betas[[j]][ , i], lambda[i], alpha, rho=1, maxit)
+            cvCppModels[[j]]$AdmmFit(cv_betas[[j]][ , i], lambda[i], alpha)
           } else {
-            cv_betas[[j]][ , i + 1] <- milr_cpp(y[trainSetIndex], x[trainSetIndex, ], bag[trainSetIndex], cv_betas[[j]][ , i], lambda[i], alpha, maxit)
+            cvCppModels[[j]]$MleFit(cv_betas[[j]][ , i], lambda[i], alpha)
           }
-          dev_cv[i, j] <- -2 * getLogLikMilr(cv_betas[[j]][ , i + 1], y[cvIndex_sample[[j]]], 
-                                             x[cvIndex_sample[[j]], ], bag[cvIndex_sample[[j]]])
+          cv_betas[[j]][ , i + 1] <- cvCppModels[[j]]$GetCoef()
+          dev_cv[i, j] <- -2.0 * cvTestCppModels[[j]]$GetLogLik(cv_betas[[j]][ , i + 1])
         }
         # calculate the beta under lambda
         if (method == "ADMM-EM") {
-          beta_history[, i + 1] <- milrNetFit(x, y, bag, beta_history[, i], lambda[i], alpha, rho=1, maxit)
+          cppModel$AdmmFit(beta_history[ , i], lambda[i], alpha)
         } else {
-          beta_history[, i + 1] <- milr_cpp(y, x, bag, beta_history[, i], lambda[i], alpha, maxit)
+          cppModel$MleFit(beta_history[ , i], lambda[i], alpha)
         }
-        dev[i] <- -2 * getLogLikMilr(beta_history[, i + 1], y, x, bag)
+        beta_history[, i + 1] <- cppModel$GetCoef()
+        dev[i] <- -2.0 * cppModel$GetLogLik(beta_history[, i + 1])
         BIC[i] <- dev[i] + sum(beta_history[, i + 1] != 0) * log(n_bag)
       }
 			cv <- rowMeans(dev_cv)
       locMin <- which.min(cv)
+      rm(cvCppModels)
+      rm(cvTestCppModels)
     }
+
+    # get the best model & the corresponding lambda, beta
     lambda_out <- lambda[locMin]
     message(sprintf("The chosen penalty throuth %s is %.4f.", lambdaCriterion, lambda[locMin]))
+    if (method == "ADMM-EM") {
+      cppModel$AdmmFit(beta_history[ , locMin + 1], lambda_out, alpha)
+    } else {
+      cppModel$MleFit(beta_history[ , locMin + 1], lambda_out, alpha)
+    }
     beta <- beta_history[ , locMin + 1]
   } else {
     if (method == "ADMM-EM") {
-      beta_history[, 2] <- milrNetFit(x, y, bag, init_beta, lambda, alpha, rho=1, maxit)
+      cppModel$AdmmFit(beta_history[ , 1], lambda, alpha)
     } else {
-      beta_history[, 2] <- milr_cpp(y, x, bag, init_beta, lambda, alpha, maxit)
+      cppModel$MleFit(beta_history[ , 1], lambda, alpha)
     }
-		beta <- beta_history[,2]
-    dev <- -2 * getLogLikMilr(beta, y, x, bag)
+		beta <- cppModel$GetCoef()
+    dev <- -2 * cppModel$GetLogLik(beta)
     BIC <- dev + sum(beta != 0) * log(n_bag)
     lambda_out <- lambda
 		locMin <- 1
@@ -330,12 +361,12 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
   rownames(beta_history) <- c("intercept", colnames(x))
 	
   # fitted response
-	fit_yij <- as.numeric(logit(x, beta) > 0.5)
-  fit_y <- as.numeric(getMilrProb(beta, x, bag) > 0.5)
+	fit_yij <- as.numeric(cppModel$GetFittedProb() > 0.5)
+  fit_y <- as.numeric(cppModel$GetFittedBagProb() > 0.5)
   
   # calculate the hessian matrix when without using lasso
   if (lambda_out == 0) {
-    bateVar <- -diag(solve(hessian(function(b) getLogLikMilr(b, y, x, bag), beta)))
+    bateVar <- -diag(solve(hessian(function(b) cppModel$GetLogLik(b), beta)))
   } else {
     bateVar <- NULL
   }
@@ -344,14 +375,17 @@ milr <- function(y, x, bag, lambda = 0, numLambda = 20L, lambdaCriterion = "BIC"
     beta = beta_history[, 2L:ncol(beta_history)],
     best_index = locMin,
     method = method,
-    best_model = list(lambda_chosen = lambda_out, 
-                      deviance = dev[locMin], 
-                      BIC = BIC[locMin],
-                      coeffiecents = beta, 
-                      fitted = list(bag = fit_y, instance = fit_yij), 
-                      loglik = getLogLikMilr(beta, y, x, bag),
-                      var = bateVar)
+    best_model = list(
+      lambda_chosen = lambda_out, 
+      deviance = dev[locMin], 
+      BIC = BIC[locMin],
+      coeffiecents = beta, 
+      fitted = list(bag = fit_y, instance = fit_yij), 
+      loglik = cppModel$GetLogLik(beta),
+      var = bateVar,
+      cppModel = cppModel
     )
+  )
   class(out) <- "milr"
   return(out)
 }

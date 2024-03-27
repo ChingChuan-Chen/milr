@@ -5,7 +5,7 @@
 RCPP_MODULE(LogisticModel) {
   Rcpp::class_<LogisticModel>("LogisticModel")
    .constructor<double, int, int, double, double>()
-   .method("initModel", &LogisticModel::initModel)
+   .method("InitModel", &LogisticModel::initModel)
    .method("AdmmFit", &LogisticModel::admmFit)
    .method("GetCoef", &LogisticModel::getCoef)
    .method("GetPredictProb", &LogisticModel::getPredictProb)
@@ -15,8 +15,8 @@ RCPP_MODULE(LogisticModel) {
 RCPP_MODULE(MilrModel) {
   Rcpp::class_<MilrModel>("MilrModel")
   .constructor<double, int, int, double, double>()
-  .method("initModel", &MilrModel::initModel)
-  .method("mleFit", &MilrModel::mleFit)
+  .method("InitModel", &MilrModel::initModel)
+  .method("MleFit", &MilrModel::mleFit)
   .method("AdmmFit", &MilrModel::admmFit)
   .method("GetCoef", &MilrModel::getCoef)
   .method("GetPredictProb", &MilrModel::getPredictProb)
