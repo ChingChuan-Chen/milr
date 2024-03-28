@@ -200,8 +200,8 @@ cvIndex_f <- function(n, fold) {
 #' @rdname milr
 #' @export
 milr <- function(
-    y, x, bag, lambda = 0.0, alpha = 1.0, 
-    numLambda = 20L, method = "MLE-EM", lambdaCriterion = "BIC", nfold = 10L, 
+    y, x, bag, lambda = 0.0, alpha = 1.0, numLambda = 20L, lambdaMinRatio = 1e-4,
+    method = "MLE-EM", lambdaCriterion = "BIC", nfold = 10L, 
     maxIter = 1000L, absTol = 1e-6, relTol = 1e-3, rho = 1.0, overRelaxParameter = 1.2
 ) {
   # if x is vector, transform it to matrix
@@ -235,8 +235,8 @@ milr <- function(
     message("The penalty term is selected automatically with ", numLambda, " candidates.")
     m <- table(bag)
     zi <- as.numeric(tapply(y, bag, function(x) sum(x) > 0))
-    lambdaMax <- sqrt(sum(m-1)) * sqrt(sum(m**(1-2*zi)))
-    lambda <- exp(seq(log(lambdaMax/1000), log(lambdaMax), length = numLambda))
+    lambdaMax <- sqrt(sum(m-1)) * sqrt(sum(m**(1-2*zi))) / nrow(x)
+    lambda <- exp(seq(log(lambdaMax), log(lambdaMax * lambdaMinRatio), length = numLambda))
   } else if (length(lambda) == 1 && lambda == 0) {
     message("Lasso-penalty is not used.")
   } else {
