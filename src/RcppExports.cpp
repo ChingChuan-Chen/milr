@@ -37,19 +37,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// getMilrProb
-arma::vec getMilrProb(const arma::vec& beta, const arma::mat& X, const arma::vec& bag);
-RcppExport SEXP _milr_getMilrProb(SEXP betaSEXP, SEXP XSEXP, SEXP bagSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type beta(betaSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
-    rcpp_result_gen = Rcpp::wrap(getMilrProb(beta, X, bag));
-    return rcpp_result_gen;
-END_RCPP
-}
 // getSoftmaxBag
 Rcpp::IntegerVector getSoftmaxBag(const arma::mat& X, const arma::vec& beta, const arma::vec& bag, const double& alpha);
 RcppExport SEXP _milr_getSoftmaxBag(SEXP XSEXP, SEXP betaSEXP, SEXP bagSEXP, SEXP alphaSEXP) {
@@ -79,14 +66,15 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// logisticNetFit
-Rcpp::List logisticNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol, double overRelax);
-RcppExport SEXP _milr_logisticNetFit(SEXP XSEXP, SEXP ySEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP, SEXP overRelaxSEXP) {
+// milrNetFit
+Rcpp::List milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol, double overRelax);
+RcppExport SEXP _milr_milrNetFit(SEXP XSEXP, SEXP ySEXP, SEXP bagSEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP, SEXP overRelaxSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type coefInit(coefInitSEXP);
     Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
@@ -95,44 +83,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
     Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
     Rcpp::traits::input_parameter< double >::type overRelax(overRelaxSEXP);
-    rcpp_result_gen = Rcpp::wrap(logisticNetFit(X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax));
-    return rcpp_result_gen;
-END_RCPP
-}
-// milr_cpp
-arma::vec milr_cpp(const arma::vec& Z, const arma::mat& X, const arma::vec& bag, const arma::vec& init_beta, const double& lambda, const double& alpha, const double& maxit);
-RcppExport SEXP _milr_milr_cpp(SEXP ZSEXP, SEXP XSEXP, SEXP bagSEXP, SEXP init_betaSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP maxitSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::vec& >::type Z(ZSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type init_beta(init_betaSEXP);
-    Rcpp::traits::input_parameter< const double& >::type lambda(lambdaSEXP);
-    Rcpp::traits::input_parameter< const double& >::type alpha(alphaSEXP);
-    Rcpp::traits::input_parameter< const double& >::type maxit(maxitSEXP);
-    rcpp_result_gen = Rcpp::wrap(milr_cpp(Z, X, bag, init_beta, lambda, alpha, maxit));
-    return rcpp_result_gen;
-END_RCPP
-}
-// milrNetFit
-arma::vec milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
-RcppExport SEXP _milr_milrNetFit(SEXP XSEXP, SEXP ySEXP, SEXP bagSEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type coefInit(coefInitSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
-    Rcpp::traits::input_parameter< double >::type rho(rhoSEXP);
-    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
-    Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
-    rcpp_result_gen = Rcpp::wrap(milrNetFit(X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol));
+    rcpp_result_gen = Rcpp::wrap(milrNetFit(X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -143,12 +94,9 @@ RcppExport SEXP _rcpp_module_boot_MilrModel();
 static const R_CallMethodDef CallEntries[] = {
     {"_milr_logit", (DL_FUNC) &_milr_logit, 2},
     {"_milr_getLogLikMilr", (DL_FUNC) &_milr_getLogLikMilr, 4},
-    {"_milr_getMilrProb", (DL_FUNC) &_milr_getMilrProb, 3},
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
     {"_milr_getSoftmaxlogLik", (DL_FUNC) &_milr_getSoftmaxlogLik, 5},
-    {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 10},
-    {"_milr_milr_cpp", (DL_FUNC) &_milr_milr_cpp, 7},
-    {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 10},
+    {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 11},
     {"_rcpp_module_boot_LogisticModel", (DL_FUNC) &_rcpp_module_boot_LogisticModel, 0},
     {"_rcpp_module_boot_MilrModel", (DL_FUNC) &_rcpp_module_boot_MilrModel, 0},
     {NULL, NULL, 0}

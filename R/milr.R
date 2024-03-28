@@ -36,17 +36,21 @@ fitted.milr <- function(object, type = "bag", ...) {
 #' @importFrom stats predict
 predict.milr <- function(object, newdata = NULL, bag_newdata = NULL, type = "bag", ...) {
   stopifnot(length(type) == 1, type %in% c("bag", "instance"))
-  if (is.null(newdata) && is.null(bag_newdata))
+  if (is.null(newdata) && is.null(bag_newdata)) {
     return(fitted(object, type = type))
-  if (is.null(newdata) && !is.null(bag_newdata))
-    stop("newdata cannot be NULL!")
-  if (!is.null(newdata) && is.null(bag_newdata))
-    stop("bag_newdata cannot be NULL!")
+  }
   
+  if (is.null(newdata) && !is.null(bag_newdata)) {
+    stop("newdata cannot be NULL!")
+  }
+
   if (type == "bag") {
-    return(as.integer(getMilrProb(coef(object), newdata, bag_newdata) > 0.5))
+    if (!is.null(newdata) && is.null(bag_newdata)) {
+      stop("bag_newdata cannot be NULL!")
+    }
+    return(as.integer(object$best_model$cppModel$getPredictBagProb(newdata, bag_newdata) > 0.5))
   } else if (type == "instance") {
-    return(as.numeric(logit(newdata, coef(object)) > 0.5))
+    return(as.integer(object$best_model$cppModel$getPredictProb(newdata) > 0.5))
   }
 }
 
@@ -75,9 +79,11 @@ summary.milr <- function(object, ...) {
 										lambda = object$best_model$lambda_chosen)
     summary$pvalue <- pnorm(abs(summary$z), 0, 1, FALSE) * 2
   } else {
-    summary <- list(loglik = object$best_model$loglik, 
-                    beta = object$best_model$coeffiecents, 
-                    lambda = object$best_model$lambda_chosen)
+    summary <- list(
+      loglik = object$best_model$loglik,
+      beta = object$best_model$coeffiecents,
+      lambda = object$best_model$lambda_chosen
+    )
   }
   class(summary) <- "summary.milr"
   return(summary)
@@ -201,7 +207,7 @@ cvIndex_f <- function(n, fold) {
 #' @export
 milr <- function(
     y, x, bag, lambda = 0.0, alpha = 1.0, numLambda = 20L, lambdaMinRatio = 1e-4,
-    method = "MLE-EM", lambdaCriterion = "BIC", nfold = 10L, 
+    lambdaCriterion = "BIC", nfold = 10L, method = "MLE-EM", 
     maxIter = 1000L, absTol = 1e-6, relTol = 1e-3, rho = 1.0, overRelaxParameter = 1.2
 ) {
   # if x is vector, transform it to matrix
@@ -227,10 +233,13 @@ milr <- function(
     all(is.finite(y)), is.numeric(y), all(is.finite(x)), is.numeric(x),
     length(lambda) >= 1, all(is.finite(lambda)), is.numeric(lambda),
     is.finite(alpha), is.numeric(alpha), is.finite(maxIter), is.numeric(maxIter),
-    abs(maxIter - floor(maxIter)) < 1e-4, nfold < nrow(x),
-    lambdaCriterion %in% c("deviance", "BIC")
+    is.finite(absTol), is.numeric(absTol), is.finite(relTol), is.numeric(relTol),
+    is.finite(rho), is.numeric(rho), is.finite(overRelaxParameter), is.numeric(overRelaxParameter), 
+    abs(maxIter - floor(maxIter)) < 1e-4, abs(nfold - floor(nfold)) < 1e-4, 
+    is.finite(nfold), is.numeric(nfold), nfold <= nrow(x),
+    lambdaCriterion %in% c("deviance", "BIC"), method %in% c("MLE-EM", "ADMM-EM")
   )
-  
+
   if (length(lambda) == 1 && lambda == -1) {
     message("The penalty term is selected automatically with ", numLambda, " candidates.")
     m <- table(bag)
@@ -247,7 +256,7 @@ milr <- function(
   initModel <- new(LogisticModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter)
   initModel$InitModel(x, y)
   initModel$AdmmFit(rep(0, ncol(x)+1), lambda[1], alpha)
-  
+
   cppModel <- new(MilrModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter)
   cppModel$InitModel(x, y, bag)
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
@@ -338,7 +347,7 @@ milr <- function(
 
     # get the best model & the corresponding lambda, beta
     lambda_out <- lambda[locMin]
-    message(sprintf("The chosen penalty throuth %s is %.4f.", lambdaCriterion, lambda[locMin]))
+    message(sprintf("The chosen penalty throuth %s is %.6f.", lambdaCriterion, lambda_out))
     if (method == "ADMM-EM") {
       cppModel$AdmmFit(beta_history[ , locMin + 1], lambda_out, alpha)
     } else {
@@ -361,7 +370,7 @@ milr <- function(
   beta <- as.vector(beta)
   names(beta) <- c("intercept", colnames(x))
   rownames(beta_history) <- c("intercept", colnames(x))
-	
+
   # fitted response
 	fit_yij <- as.numeric(cppModel$GetFittedProb() > 0.5)
   fit_y <- as.numeric(cppModel$GetFittedBagProb() > 0.5)
