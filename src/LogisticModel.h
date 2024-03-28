@@ -12,6 +12,7 @@ public:
   int maxIter;
   double absTol;
   double relTol;
+  double overRelax;
   arma::uword n;
   arma::uword p;
   arma::vec coef;
@@ -20,8 +21,8 @@ public:
   bool isInit = false;
   bool isFitted = false;
 
-  LogisticModel(double rho_, int minIter_, int maxIter_, double absTol_, double relTol_): 
-    rho(rho_), minIter(minIter_), maxIter(maxIter_), absTol(absTol_), relTol(relTol_) {};
+  LogisticModel(double rho_, int minIter_, int maxIter_, double absTol_, double relTol_, double overRelax_): 
+    rho(rho_), minIter(minIter_), maxIter(maxIter_), absTol(absTol_), relTol(relTol_), overRelax(overRelax_) {};
 
   void initModel(const arma::mat&, const arma::vec&);
 

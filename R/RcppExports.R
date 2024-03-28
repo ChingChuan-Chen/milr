@@ -37,8 +37,8 @@ getSoftmaxlogLik <- function(bag, X, Z, beta, alpha) {
     .Call(`_milr_getSoftmaxlogLik`, bag, X, Z, beta, alpha)
 }
 
-logisticNetFit <- function(X, y, coefInit, lambda, alpha = 1.0, rho = 1.0, maxit = 500L, absTol = 1e-3, relTol = 1e-4) {
-    .Call(`_milr_logisticNetFit`, X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol)
+logisticNetFit <- function(X, y, coefInit, lambda, alpha = 1.0, rho = 1.0, maxit = 500L, absTol = 1e-6, relTol = 1e-3, overRelax = 1.2) {
+    .Call(`_milr_logisticNetFit`, X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax)
 }
 
 milr_cpp <- function(Z, X, bag, init_beta, lambda, alpha, maxit) {

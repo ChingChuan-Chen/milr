@@ -15,7 +15,7 @@ void updateCoef(
     double absTol
 ) {
   int iter = 0, n = X.n_rows, p = X.n_cols;
-  double obj, objOld = 9999.0, nn = (double) X.n_rows;
+  double obj, objOld = 9999.0, nn = (double) n;
   arma::vec zOld(z), eta(n), phat(n), w(n), sqrt_w(n);
   arma::mat xw(n, p), hess = arma::zeros(p+1, p+1);
   arma::vec temp(p+1), grad(p+1), sum_XW(p);
@@ -27,12 +27,12 @@ void updateCoef(
     temp = zOld - coef + tau;
     
     // get objective function value
-    obj = -arma::dot(y, eta) - arma::sum(arma::log(1.0-phat)) + rho / 2.0 * std::pow(arma::norm(temp), 2.0);
-    obj /= nn;
+    obj = -arma::dot(y, eta) / nn - arma::sum(arma::log(1.0-phat)) / nn + rho / 2.0 * std::pow(arma::norm(temp), 2.0);
     
     // get gradient
     grad(0) = arma::sum(phat) - sum_y;
     grad.subvec(1, p) = X.t() * phat - xty;
+    grad /= nn;
     grad += rho * temp;
 
     // get hessian
@@ -45,11 +45,12 @@ void updateCoef(
     hess(arma::span(1, p), 0) = sum_XW;
     hess(0, arma::span(1, p)) = sum_XW.t();
     hess(0, 0) = arma::sum(w);
+    hess /= nn;
     hess.diag() += rho;
 
     // update zNew
-    zNew = zOld - arma::solve(hess / nn, grad) / nn;
-
+    zNew = zOld - arma::solve(hess, grad);
+    
     // check if it's converged
     if ((std::abs(obj - objOld)/obj < absTol) || (iter > maxit)) {
       break;
@@ -70,15 +71,16 @@ Rcpp::List logisticNetFit(
     double alpha = 1.0,
     double rho = 1.0,
     int maxit = 500,
-    double absTol = 1e-3,
-    double relTol = 1e-4
+    double absTol = 1e-6,
+    double relTol = 1e-3,
+    double overRelax = 1.2
 ) {
   chk_mat(X, "X");
   chk_mat(y, "y");
   chk_mat(coefInit, "coefInit");
 
   int n = X.n_rows, p = X.n_cols, iter = 0, minit = 3, j;
-  
+
   double gamma = lambda * (1.0 - alpha) + rho;
   double threshold = lambda * alpha / gamma;
   double sqrt_n = sqrt(n), epsPrimary, epsDual;
@@ -94,15 +96,10 @@ Rcpp::List logisticNetFit(
     updateCoef(coef, z, zNew, X, y, tau, rho, xty, sum_y, maxit, absTol);
 
     // update coef
-    temp = (zNew + tau) * rho / gamma;
-    coef.zeros();
+    temp = (overRelax * zNew + (1.0 - overRelax) * coef + tau) * rho / gamma;
     coef(0) = zNew(0);
     for (j = 1; j < p+1; ++j) {
-      if (temp(j) > threshold) {
-        coef(j) = temp(j) - threshold;
-      } else if (temp(j) < -threshold) {
-        coef(j) = temp(j) + threshold;
-      }
+      coef(j) = softThreshold(temp(j), threshold);
     }
 
     // update tau
@@ -111,7 +108,7 @@ Rcpp::List logisticNetFit(
     // check convergence
     epsPrimary = sqrt_n * absTol + relTol * std::max(arma::norm(coef), arma::norm(zNew));
     epsDual = sqrt_n * absTol + relTol * rho * arma::norm(tau);
-    converged = ((arma::norm(coef - zNew) < epsPrimary) && (rho * arma::norm(zNew - z) < epsDual));
+    converged = (arma::norm(coef - zNew) <= epsPrimary) && (rho * arma::norm(zNew - z) <= epsDual);
 
     // update z
     z = zNew;

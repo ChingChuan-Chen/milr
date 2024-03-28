@@ -133,7 +133,8 @@ cvIndex_f <- function(n, fold) {
 #'  \code{lambdaCriterion = "deviance"}.
 #' @param maxIter an integer, the maximum iteration for the EM algorithm. The default is 1000.
 #' @param method A string to specify the estimation method. One is `MLE-EM`, another one is `ADMM-EM`.
-#' @param rho The learning rate for ADMM algorithm.
+#' @param rho The argumented Lagrangian parameter for ADMM algorithm.
+#' @param overRelaxParameter The over-relaxation parameter used in ADMM algorithm. It's usually between 1.0 and 1.8.
 #' @param absTol,relTol The tolerence for `MLE-EM` and `ADMM-EM`.
 #' @return An object with S3 class "milr".
 #' \itemize{
@@ -201,7 +202,7 @@ cvIndex_f <- function(n, fold) {
 milr <- function(
     y, x, bag, lambda = 0.0, alpha = 1.0, 
     numLambda = 20L, method = "MLE-EM", lambdaCriterion = "BIC", nfold = 10L, 
-    maxIter = 1000L, absTol = 1e-5, relTol = 1e-6, rho = 1.0
+    maxIter = 1000L, absTol = 1e-6, relTol = 1e-3, rho = 1.0, overRelaxParameter = 1.2
 ) {
   # if x is vector, transform it to matrix
   if (is.vector(x)) {
@@ -246,7 +247,7 @@ milr <- function(
   #init_beta <- coef(glm(y~x))
   #init_beta <- as.vector(coef(glmnet(x, y, standardize = TRUE, alpha = 1, lambda = lambda[1], family = "binomial")))
   #init_beta <- logisticNetFit(x, y, rep(0, ncol(x)+1), lambda[1])$coef
-  cppModel <- new(MilrModel, rho, 3, maxIter, absTol, relTol)
+  cppModel <- new(MilrModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter)
   cppModel$InitModel(x, y, bag)
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
   beta_history[ , 1] <- rep(0, ncol(x)+1)
@@ -297,12 +298,12 @@ milr <- function(
       dev_cv <- matrix(NA, length(lambda), nfold)
       dev <- vector("numeric", length(lambda))
       BIC <- vector("numeric", length(lambda))
-      cvCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol), simplify = FALSE)
+      cvCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter), simplify = FALSE)
       for (j in 1:nfold) {
         trainSetIndex <- do.call(c, cvIndex_sample[setdiff(1:nfold, j)])
         cvCppModels[[j]]$InitModel(x[trainSetIndex, ], y[trainSetIndex], bag[trainSetIndex])
       }
-      cvTestCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol), simplify = FALSE)
+      cvTestCppModels <- replicate(nfold, new(MilrModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter), simplify = FALSE)
       for (j in 1:nfold) {
         cvTestCppModels[[j]]$InitModel(x[cvIndex_sample[[j]], ], y[cvIndex_sample[[j]]], bag[cvIndex_sample[[j]]])
       }

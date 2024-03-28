@@ -80,8 +80,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // logisticNetFit
-Rcpp::List logisticNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol);
-RcppExport SEXP _milr_logisticNetFit(SEXP XSEXP, SEXP ySEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP) {
+Rcpp::List logisticNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol, double overRelax);
+RcppExport SEXP _milr_logisticNetFit(SEXP XSEXP, SEXP ySEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP, SEXP overRelaxSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -94,7 +94,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
     Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
-    rcpp_result_gen = Rcpp::wrap(logisticNetFit(X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol));
+    Rcpp::traits::input_parameter< double >::type overRelax(overRelaxSEXP);
+    rcpp_result_gen = Rcpp::wrap(logisticNetFit(X, y, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -145,7 +146,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_milr_getMilrProb", (DL_FUNC) &_milr_getMilrProb, 3},
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
     {"_milr_getSoftmaxlogLik", (DL_FUNC) &_milr_getSoftmaxlogLik, 5},
-    {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 9},
+    {"_milr_logisticNetFit", (DL_FUNC) &_milr_logisticNetFit, 10},
     {"_milr_milr_cpp", (DL_FUNC) &_milr_milr_cpp, 7},
     {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 10},
     {"_rcpp_module_boot_LogisticModel", (DL_FUNC) &_rcpp_module_boot_LogisticModel, 0},

@@ -17,8 +17,9 @@ public:
     int minIter_,
     int maxIter_,
     double absTol_, 
-    double relTol_
-  ): LogisticModel { rho_, minIter_, maxIter_, absTol_, relTol_ } {};
+    double relTol_, 
+    double overRelax_
+  ): LogisticModel { rho_, minIter_, maxIter_, absTol_, relTol_, overRelax_ } {};
   
   void initModel(const arma::mat&, const arma::vec&, const arma::vec&);
 

@@ -31,7 +31,7 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
   double XWX = W * ((double) n - 1.0);
   arma::vec coefNew(coefInit.n_elem), S(p);
 
-  while ((eps > absTol) && (numIter < maxIter)) {
+  while ((eps > this->absTol) && (numIter < this->maxIter)) {
     ++numIter;
 
     getCondInstanceProb(coef);
@@ -41,7 +41,7 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
     S = X.t() * (y % condProb - probInstance);
     for (arma::uword k = 1; k < p+1; ++k) {
       double tmp = S[k-1] + XWX * coef[k];
-      coefNew[k] = softThreshold(tmp, lambda*alpha) / (XWX + lambda * (1.0 - alpha));
+      coefNew[k] = softThreshold(tmp, (double) n*lambda*alpha) / (XWX + lambda * (1.0 - alpha));
     }
 
     // if the relative difference is less than tol, stop iterating
