@@ -244,13 +244,14 @@ milr <- function(
   }
 
   # initial value for coefficients
-  #init_beta <- coef(glm(y~x))
-  #init_beta <- as.vector(coef(glmnet(x, y, standardize = TRUE, alpha = 1, lambda = lambda[1], family = "binomial")))
-  #init_beta <- logisticNetFit(x, y, rep(0, ncol(x)+1), lambda[1])$coef
+  initModel <- new(LogisticModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter)
+  initModel$InitModel(x, y)
+  initModel$AdmmFit(rep(0, ncol(x)+1), lambda[1], alpha)
+  
   cppModel <- new(MilrModel, rho, 3, maxIter, absTol, relTol, overRelaxParameter)
   cppModel$InitModel(x, y, bag)
   beta_history <- matrix(NA, ncol(x) + 1, length(lambda) + 1)
-  beta_history[ , 1] <- rep(0, ncol(x)+1)
+  beta_history[ , 1] <- initModel$GetCoef()
   unique_bag <- unique(bag)
   n_bag <- length(unique_bag)
 	cv <- NULL
