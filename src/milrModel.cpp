@@ -131,7 +131,6 @@ arma::vec MilrModel::updateAdmmCoef(
     // update old values for next iteration
     objOld = obj;
   }
-  Rcpp::Rcout << "Inner loop iteration count: " << iter << std::endl;
   return zOld;
 }
 
