@@ -16,7 +16,6 @@ public:
   arma::uword n;
   arma::uword p;
   arma::vec coef;
-  arma::vec response;
   int numIter = 0;
   bool isInit = false;
   bool isFitted = false;
@@ -26,9 +25,7 @@ public:
 
   void initModel(const arma::mat&, const arma::vec&);
 
-  virtual void updateResponse(const arma::vec&, arma::vec&, double*);
-
-  arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double);
+  virtual arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double);
 
   void admmFit(const arma::vec&, double, double);
   

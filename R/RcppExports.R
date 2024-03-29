@@ -33,7 +33,3 @@ getSoftmaxlogLik <- function(bag, X, Z, beta, alpha) {
     .Call(`_milr_getSoftmaxlogLik`, bag, X, Z, beta, alpha)
 }
 
-milrNetFit <- function(X, y, bag, coefInit, lambda, alpha = 1.0, rho = 1.0, maxit = 1000L, absTol = 1e-6, relTol = 1e-3, overRelax = 1.2) {
-    .Call(`_milr_milrNetFit`, X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax)
-}
-

@@ -5,7 +5,6 @@ void MilrModel::initModel(const arma::mat& X_, const arma::vec& y_, const arma::
   this->X = X_;
   this->y = y_;
   this->bag = arma::conv_to<arma::uvec>::from(bag_);
-  this->response = y_;
   this->n = X_.n_rows;
   this->p = X_.n_cols;
   this->coef = arma::zeros(X_.n_cols + 1);
@@ -33,12 +32,18 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
 
   while ((eps > this->absTol) && (numIter < this->maxIter)) {
     ++numIter;
+    
+    this->probInstance = logit(X, coef);
+    // To avoid coefficients diverging in order to achieve fitted probabilities of 0 or 1, 
+    // when a probability is within 10^(-5) of 1, we set it to 1. 0 is treated similarly.
+    this->probInstance.elem(arma::find(this->probInstance <= 1e-5)).zeros();
+    this->probInstance.elem(arma::find(this->probInstance >= 1 - 1e-5)).ones();
 
-    getCondInstanceProb(coef);
-    coefNew[0] = (arma::sum(y % condProb - probInstance) + XWX * coef[0]) / XWX;
+    getCondInstanceProb();
+    coefNew[0] = (arma::sum(y % this->condProb - this->probInstance) + XWX * coef[0]) / XWX;
 
     // Coordinate Descent
-    S = X.t() * (y % condProb - probInstance);
+    S = X.t() * (y % this->condProb - this->probInstance);
     for (arma::uword k = 1; k < p+1; ++k) {
       double tmp = S[k-1] + XWX * coef[k];
       coefNew[k] = softThreshold(tmp, (double) n*lambda*alpha) / (XWX + lambda * (1.0 - alpha));
@@ -51,40 +56,83 @@ void MilrModel::mleFit(const arma::vec& coefInit, double lambda, double alpha) {
   this->isFitted = true;
 }
 
-void MilrModel::getCondInstanceProb(const arma::vec& coefInput) {
-  probInstance = logit(X, coefInput);
-  // To avoid coefficients diverging in order to achieve fitted probabilities of 0 or 1, 
-  // when a probability is within 10^(-5) of 1, we set it to 1. 0 is treated similarly.
-  probInstance.elem(arma::find(probInstance <= 1e-5)).zeros();
-  probInstance.elem(arma::find(probInstance >= 1 - 1e-5)).ones();
-
+void MilrModel::getCondInstanceProb() {
   // bagProb is P(label of bag_i is 1) = 1-prod(1-p_ij)
-  arma::vec bagProb = arma::ones<arma::vec>(probInstance.n_elem);
-  for (arma::uword i =0; i < bagField.n_elem; ++i) {
-    bagProb.elem(bagField(i)).fill(1 - prod(1.0 - probInstance.elem(bagField(i))));
+  arma::vec bagProb = arma::ones<arma::vec>(this->probInstance.n_elem);
+  for (arma::uword i =0; i < this->bagField.n_elem; ++i) {
+    bagProb.elem(this->bagField(i)).fill(1 - prod(1.0 - this->probInstance.elem(bagField(i))));
   }
   
-  condProb = probInstance;
-  condProb.elem(arma::find(probInstance == 0.0)).zeros();
-  arma::uvec nonZeroIdx = find(condProb > 0.0);
-  condProb.elem(nonZeroIdx) /= bagProb.elem(nonZeroIdx);
-  condProb.elem(arma::find_nonfinite(condProb)).ones();
-}
-
-void MilrModel::updateResponse(const arma::vec& coefInput, arma::vec& xTresponse, double* sumResponse) {
-  getCondInstanceProb(coefInput);
-  response = y % condProb;
-  xTresponse = X.t() * response;
-  *sumResponse = arma::sum(response);
+  this->condProb = this->probInstance;
+  this->condProb.elem(arma::find(this->probInstance == 0.0)).zeros();
+  arma::uvec nonZeroIdx = find(this->condProb > 0.0);
+  this->condProb.elem(nonZeroIdx) /= bagProb.elem(nonZeroIdx);
+  this->condProb.elem(arma::find_nonfinite(this->condProb)).ones();
 }
 
 arma::vec MilrModel::updateAdmmCoef(
-    const arma::vec& zNew,
+    const arma::vec& z,
     const arma::vec& tau,
-    const arma::vec& xTresponse,
-    double sumResponse
+    const arma::vec& xty,
+    double sumY
 ) {
-  return LogisticModel::updateAdmmCoef(zNew, tau, xTresponse, sumResponse);
+  
+  int i, iter = 0;
+  double obj, objOld = 9999.0, nn = (double) X.n_rows;
+  arma::vec zOld(z), eta(n), temp(p+1), grad(p+1), yy(n) , w(n), sqrtWeight(n), sumXTweight(p);
+  arma::mat xSqrtWeight(n, p), hess = arma::zeros(p+1, p+1);
+  
+  for (i = 0; i < maxIter; ++i) {
+    ++iter;
+    temp = zOld - this->coef + tau;
+
+    // initialize values to update
+    eta = zOld(0) + X * zOld.subvec(1, p);
+    this->probInstance = 1.0 / (1.0 + arma::exp(-arma::clamp(eta, MTHRESH, THRESH)));
+    // To avoid coefficients diverging in order to achieve fitted probabilities of 0 or 1, 
+    // when a probability is within 10^(-5) of 1, we set it to 1. 0 is treated similarly.
+    this->probInstance.elem(arma::find(this->probInstance <= 1e-5)).zeros();
+    this->probInstance.elem(arma::find(this->probInstance >= 1 - 1e-5)).ones();
+
+    // update condProb
+    getCondInstanceProb();
+    yy = y % condProb;
+
+    // get objective function value
+    obj = -arma::dot(yy, eta) / nn - arma::sum(arma::log(arma::clamp(1.0-this->probInstance, 1e-5, 1.0-1e-5))) / nn + this->rho / 2.0 * std::pow(arma::norm(temp), 2.0);
+
+    // get gradient
+    grad(0) = arma::sum(this->probInstance) - arma::sum(yy);
+    grad.subvec(1, p) = X.t() * (this->probInstance - yy);
+    grad /= nn;
+    grad += this->rho * temp;
+    
+    // get hessian
+    w = this->probInstance % (1.0 - this->probInstance);
+    sqrtWeight = arma::sqrt(w);
+    xSqrtWeight = X;
+    xSqrtWeight.each_col() %= sqrtWeight;
+    sumXTweight = X.t() * w;
+    hess(arma::span(1, p), arma::span(1, p)) = xSqrtWeight.t() * xSqrtWeight;
+    hess(arma::span(1, p), 0) = sumXTweight;
+    hess(0, arma::span(1, p)) = sumXTweight.t();
+    hess(0, 0) = arma::sum(w);
+    hess /= nn;
+    hess.diag() += rho;
+
+    // update zOld
+    zOld -= arma::solve(hess, grad);
+
+    // check if it's converged
+    if (std::abs(obj - objOld)/obj < absTol) {
+      break;
+    }
+
+    // update old values for next iteration
+    objOld = obj;
+  }
+  Rcpp::Rcout << "Inner loop iteration count: " << iter << std::endl;
+  return zOld;
 }
 
 void MilrModel::admmFit(

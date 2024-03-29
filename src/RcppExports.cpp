@@ -66,27 +66,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// milrNetFit
-Rcpp::List milrNetFit(const arma::mat& X, const arma::vec& y, const arma::vec& bag, const arma::vec& coefInit, double lambda, double alpha, double rho, int maxit, double absTol, double relTol, double overRelax);
-RcppExport SEXP _milr_milrNetFit(SEXP XSEXP, SEXP ySEXP, SEXP bagSEXP, SEXP coefInitSEXP, SEXP lambdaSEXP, SEXP alphaSEXP, SEXP rhoSEXP, SEXP maxitSEXP, SEXP absTolSEXP, SEXP relTolSEXP, SEXP overRelaxSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type bag(bagSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type coefInit(coefInitSEXP);
-    Rcpp::traits::input_parameter< double >::type lambda(lambdaSEXP);
-    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
-    Rcpp::traits::input_parameter< double >::type rho(rhoSEXP);
-    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
-    Rcpp::traits::input_parameter< double >::type absTol(absTolSEXP);
-    Rcpp::traits::input_parameter< double >::type relTol(relTolSEXP);
-    Rcpp::traits::input_parameter< double >::type overRelax(overRelaxSEXP);
-    rcpp_result_gen = Rcpp::wrap(milrNetFit(X, y, bag, coefInit, lambda, alpha, rho, maxit, absTol, relTol, overRelax));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 RcppExport SEXP _rcpp_module_boot_LogisticModel();
 RcppExport SEXP _rcpp_module_boot_MilrModel();
@@ -96,7 +75,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_milr_getLogLikMilr", (DL_FUNC) &_milr_getLogLikMilr, 4},
     {"_milr_getSoftmaxBag", (DL_FUNC) &_milr_getSoftmaxBag, 4},
     {"_milr_getSoftmaxlogLik", (DL_FUNC) &_milr_getSoftmaxlogLik, 5},
-    {"_milr_milrNetFit", (DL_FUNC) &_milr_milrNetFit, 11},
     {"_rcpp_module_boot_LogisticModel", (DL_FUNC) &_rcpp_module_boot_LogisticModel, 0},
     {"_rcpp_module_boot_MilrModel", (DL_FUNC) &_rcpp_module_boot_MilrModel, 0},
     {NULL, NULL, 0}
