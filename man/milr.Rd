@@ -9,11 +9,17 @@ milr(
   x,
   bag,
   lambda = 0,
+  alpha = 1,
   numLambda = 20L,
+  lambdaMinRatio = 1e-04,
   lambdaCriterion = "BIC",
   nfold = 10L,
-  maxit = 500L,
-  method = "MLE-EM"
+  method = "MLE-EM",
+  maxIter = 1000L,
+  absTol = 1e-06,
+  relTol = 0.001,
+  rho = 1,
+  overRelaxParameter = 1.2
 )
 }
 \arguments{
@@ -29,6 +35,8 @@ be chosen based on the optimality criterion, \code{lambdaCriterion}.
 Finally, if \code{lambda = -1}, then the optimal lambda value would be chosen automatically.
 The default is 0.}
 
+\item{alpha}{the Elastic-Net regularization proportion for L1 and L2. \code{lambda*alpha} is L1, \code{lambda*alpha} is L2.}
+
 \item{numLambda}{An integer, the maximum length of LASSO-penalty. in atuo-tunning mode 
 (\code{lambda = -1}). The default is 20.}
 
@@ -38,9 +46,15 @@ It can be specified with \code{lambdaCriterion = "BIC"} or \code{lambdaCriterion
 \item{nfold}{an integer, the number of fold for cross-validation to choose the optimal \code{lambda} when
 \code{lambdaCriterion = "deviance"}.}
 
-\item{maxit}{an integer, the maximum iteration for the EM algorithm. The default is 500.}
-
 \item{method}{A string to specify the estimation method. One is `MLE-EM`, another one is `ADMM-EM`.}
+
+\item{maxIter}{an integer, the maximum iteration for the EM algorithm. The default is 1000.}
+
+\item{absTol, relTol}{The tolerence for `MLE-EM` and `ADMM-EM`.}
+
+\item{rho}{The argumented Lagrangian parameter for ADMM algorithm.}
+
+\item{overRelaxParameter}{The over-relaxation parameter used in ADMM algorithm. It's usually between 1.0 and 1.8.}
 }
 \value{
 An object with S3 class "milr".

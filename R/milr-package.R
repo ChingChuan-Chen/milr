@@ -17,11 +17,10 @@
 #'  and Hsia, C.-C. (2016). Multiple-Instance Logistic Regression with LASSO Penalty. arXiv:1607.03615 [stat.ML].
 #' }
 #'
-#' @docType package
 #' @name milr-package
 #' @useDynLib milr, .registration = TRUE
 #' @import methods
-NULL
+"_PACKAGE"
 
 #' @importFrom Rcpp loadModule
 loadModule(module = "LogisticModel", TRUE)
