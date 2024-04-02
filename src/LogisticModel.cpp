@@ -3,41 +3,38 @@
 void LogisticModel::initModel(const arma::mat& X_, const arma::vec& y_) {
   this->X = X_;
   this->y = y_;
-  this->response = y_;
   this->n = X_.n_rows;
   this->p = X_.n_cols;
   this->coef = arma::zeros(X_.n_cols + 1);
   this->isInit = true;
 };
 
-void LogisticModel::updateResponse(const arma::vec& coefInput, arma::vec& xTresponse, double* sumResponse) {}
-
 arma::vec LogisticModel::updateAdmmCoef(
     const arma::vec& z,
     const arma::vec& tau,
-    const arma::vec& xTresponse,
-    double sumResponse
+    const arma::vec& xty,
+    double sumY
 ) {
-  int iter = 0;
+  int i, iter = 0;
   double obj, objOld = 9999.0, nn = (double) X.n_rows;
   arma::vec zOld(z), zNew(z), eta(n), phat(n), w(n), sqrtWeight(n);
   arma::mat xSqrtWeight(n, p), hess = arma::zeros(p+1, p+1);
   arma::vec temp(p+1), grad(p+1), sumXTweight(p);
 
-  while (true) {
+  for (i = 0; i < maxIter; ++i) {
     ++iter;
 
     // initialize values to update
     eta = zOld(0) + X * zOld.subvec(1, p);
     phat = 1.0 / (1.0 + arma::exp(-arma::clamp(eta, MTHRESH, THRESH)));
-    temp = zOld - coef + tau;
+    temp = zOld - this->coef + tau;
 
     // get objective function value
-    obj = -arma::dot(response, eta) / nn - arma::sum(arma::log(1.0-phat)) / nn + rho / 2.0 * std::pow(arma::norm(temp), 2.0);
+    obj = -arma::dot(y, eta) / nn - arma::sum(arma::log(1.0-phat)) / nn + this->rho / 2.0 * std::pow(arma::norm(temp), 2.0);
 
     // get gradient
-    grad(0) = arma::sum(phat) - sumResponse;
-    grad.subvec(1, p) = X.t() * phat - xTresponse;
+    grad(0) = arma::sum(phat) - sumY;
+    grad.subvec(1, p) = X.t() * phat - xty;
     grad /= nn;
     grad += this->rho * temp;
 
@@ -58,7 +55,7 @@ arma::vec LogisticModel::updateAdmmCoef(
     zNew = zOld - arma::solve(hess, grad);
 
     // check if it's converged
-    if ((std::abs(obj - objOld)/obj < absTol) || (iter > maxIter)) {
+    if (std::abs(obj - objOld)/obj < absTol) {
       break;
     }
 
@@ -87,18 +84,15 @@ void LogisticModel::admmFit(
   double sqrtN = sqrt( (double) n), epsPrimary, epsDual;
   this->coef = arma::zeros(p+1);
   arma::vec zOld = coefInit, zNew = arma::zeros(p+1);
-  arma::vec tau = arma::zeros(p+1), temp(p+1), xTresponse = X.t() * this->response;
-  double sumResponse = arma::sum(this->response);
+  arma::vec tau = arma::zeros(p+1), temp(p+1), xty = X.t() * this->y;
+  double sumY = arma::sum(this->y);
 
   bool converged = false;
   while (((numIter < this->maxIter) && !converged) || (numIter <= this->minIter)) {
     ++numIter;
 
-    // update response
-    this->updateResponse(zOld, xTresponse, &sumResponse);
-
     // update zNew
-    zNew = this->updateAdmmCoef(zOld, tau, xTresponse, sumResponse);
+    zNew = this->updateAdmmCoef(zOld, tau, xty, sumY);
 
     // update coef
     temp = (this->overRelax * zNew + (1.0 - this->overRelax) * this->coef  + tau) * this->rho / gamma;
@@ -112,8 +106,8 @@ void LogisticModel::admmFit(
 
     // check convergence
     epsPrimary = sqrtN * this->absTol + this->relTol * std::max(arma::norm(coef), arma::norm(zNew));
-    epsDual = sqrtN * this->absTol + this->relTol * this->rho * arma::norm(tau);
-    converged = ((arma::norm(this->coef - zNew) < epsPrimary) && (this->rho * arma::norm(zNew - zOld) < epsDual));
+    epsDual = sqrtN * this->absTol + this->relTol * arma::norm(this->rho * tau);
+    converged = ((arma::norm(this->coef - zNew) < epsPrimary) && (arma::norm(this->rho * (zNew - zOld)) < epsDual));
 
     // update z
     zOld = zNew;

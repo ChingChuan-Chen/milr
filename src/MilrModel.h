@@ -25,14 +25,12 @@ public:
 
   void mleFit(const arma::vec&, double, double);
 
-  void getCondInstanceProb(const arma::vec&);
+  void getCondInstanceProb();
 
-  virtual void updateResponse(const arma::vec&, arma::vec&, double*) override;
-
-  arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double);
+  virtual arma::vec updateAdmmCoef(const arma::vec&, const arma::vec&, const arma::vec&, double) override;
 
   void admmFit(const arma::vec&, double, double);
-  
+
   void checkInit();
 
   void checkFitted();
